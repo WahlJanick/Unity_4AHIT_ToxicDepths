@@ -1,5 +1,3 @@
-using System;
-using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -12,34 +10,11 @@ namespace ToxicDepths
     [DisallowMultipleComponent]
     public sealed class FrogGreeting : MonoBehaviour
     {
-        [Serializable]
-        private sealed class Choice
-        {
-            public string label;
-            [Tooltip("Leer lassen, um das Gespräch zu beenden.")]
-            public string nextNode;
-        }
-
-        [Serializable]
-        private sealed class Node
-        {
-            public string id;
-            [TextArea(2, 4)] public string line;
-            public Choice first;
-            public Choice second;
-        }
-
         [SerializeField] private Canvas speechBubble;
-        [SerializeField] private TMP_Text speechText;
         [SerializeField, FormerlySerializedAs("tipChoice")] private Button firstChoice;
         [SerializeField, FormerlySerializedAs("goodbyeChoice")] private Button secondChoice;
-        [SerializeField, Tooltip("Der erste Eintrag ist der Gesprächseinstieg.")]
-        private Node[] nodes = Array.Empty<Node>();
 
         private RectTransform dialogue;
-        private TMP_Text firstLabel;
-        private TMP_Text secondLabel;
-        private Node currentNode;
         private Vector3 headOffset;
         private float dialogueScale;
         private Camera viewer;
@@ -47,30 +22,25 @@ namespace ToxicDepths
 
         private void Awake()
         {
-            if (speechBubble == null || speechText == null || firstChoice == null || secondChoice == null)
+            if (speechBubble == null || firstChoice == null || secondChoice == null)
                 return;
-
-            firstLabel = firstChoice.GetComponentInChildren<TMP_Text>(true);
-            secondLabel = secondChoice.GetComponentInChildren<TMP_Text>(true);
-            if (firstLabel == null || secondLabel == null) return;
 
             dialogue = (RectTransform)speechBubble.transform;
             headOffset = dialogue.localPosition;
             dialogueScale = dialogue.localScale.x;
-            firstChoice.onClick.AddListener(() => Choose(currentNode?.first));
-            secondChoice.onClick.AddListener(() => Choose(currentNode?.second));
+            firstChoice.onClick.AddListener(OpenShop);
+            secondChoice.onClick.AddListener(Close);
         }
 
         internal bool Show(Camera playerCamera, PlayerMovement listener)
         {
-            if (dialogue == null || nodes.Length == 0 || playerCamera == null || listener == null ||
+            if (dialogue == null || playerCamera == null || listener == null ||
                 !listener.TryBeginConversation(this))
                 return false;
 
             player = listener;
             viewer = playerCamera;
             speechBubble.worldCamera = viewer;
-            ShowNode(nodes[0]);
 
             if (EventSystem.current == null)
                 new GameObject("Gameplay EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
@@ -120,35 +90,15 @@ namespace ToxicDepths
             dialogue.SetPositionAndRotation(viewer.ViewportToWorldPoint(anchor), viewer.transform.rotation);
         }
 
-        private void ShowNode(Node node)
+        private void OpenShop()
         {
-            currentNode = node;
-            speechText.text = node.line;
-            firstLabel.text = node.first.label;
-            secondLabel.text = node.second.label;
-        }
-
-        private void Choose(Choice choice)
-        {
-            if (choice == null) return;
-            if (!string.IsNullOrEmpty(choice.nextNode))
-            {
-                var next = Array.Find(nodes, node => node.id == choice.nextNode);
-                if (next != null)
-                {
-                    ShowNode(next);
-                    return;
-                }
-
-                Debug.LogWarning($"Unbekannter Dialogknoten am Frosch: {choice.nextNode}", this);
-            }
-
+            if (player == null || !player.TryGetComponent(out ShredderShop shop)) return;
             Close();
+            shop.SetOpen(true);
         }
 
         internal void Close()
         {
-            currentNode = null;
             if (dialogue != null) dialogue.gameObject.SetActive(false);
             if (speechBubble != null) speechBubble.worldCamera = null;
             viewer = null;

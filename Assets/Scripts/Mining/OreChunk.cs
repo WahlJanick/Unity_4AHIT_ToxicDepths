@@ -19,6 +19,7 @@ namespace ToxicDepths.Mining
         private Vector3 pickupPosition;
         private Quaternion pickupRotation;
         private bool wasThrown;
+        private ShredderShop seller;
 
         public bool IsHeld { get; private set; }
         public Vector3 Size => hitbox.size;
@@ -73,10 +74,11 @@ namespace ToxicDepths.Mining
             chunk.body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         }
 
-        internal bool TryPickUp()
+        internal bool TryPickUp(ShredderShop playerShop)
         {
             if (!isActiveAndEnabled || IsHeld) return false;
 
+            seller = playerShop;
             pickupPosition = transform.position;
             pickupRotation = transform.rotation;
             IsHeld = true;
@@ -224,13 +226,31 @@ namespace ToxicDepths.Mining
             return true;
         }
 
+        internal void SellIfThrown()
+        {
+            if (seller != null && TryConsumeThrown()) seller.CreditOreSale();
+        }
+
+        internal bool TryHandOver()
+        {
+            if (!isActiveAndEnabled || !IsHeld || seller == null) return false;
+            Consume();
+            seller.CreditOreSale();
+            return true;
+        }
+
         internal bool TryConsumeThrown()
         {
             if (!isActiveAndEnabled || IsHeld || !wasThrown) return false;
 
+            Consume();
+            return true;
+        }
+
+        private void Consume()
+        {
             gameObject.SetActive(false);
             Destroy(gameObject);
-            return true;
         }
 
         internal void ReturnToPickupSpot()

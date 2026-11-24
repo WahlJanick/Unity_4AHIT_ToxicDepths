@@ -235,7 +235,7 @@ namespace ToxicDepths.Mining
 
         private bool TryPickUp(OreChunk chunk)
         {
-            if (IsCarryingOre || !chunk.TryPickUp()) return false;
+            if (IsCarryingOre || !chunk.TryPickUp(shop)) return false;
             SetOutlinedOre(null);
             heldOre = chunk;
             holdToMine = false;
@@ -269,7 +269,13 @@ namespace ToxicDepths.Mining
             var shredder = TryAim(out RaycastHit hit) ? hit.collider.GetComponentInChildren<Shredder>() : null;
             bool fed = shredder != null && shredder.CanAcceptOre &&
                 heldOre.TryThrowInto(cameraTransform.position, shredder.transform.position);
-            if (!fed && !TryThrowNormally(cameraTransform, charge)) return;
+            if (!fed && !TryThrowNormally(cameraTransform, charge))
+            {
+                // Up against the counter, the carried chunk can already overlap the buyer.
+                if (hit.collider == null || hit.distance > carryGrip.localPosition.z + heldOre.Size.z * 0.5f ||
+                    !hit.collider.TryGetComponent(out OreBuyer buyer) || !buyer.isActiveAndEnabled ||
+                    !heldOre.TryHandOver()) return;
+            }
 
             heldOre = null;
             SetCarryView(false);

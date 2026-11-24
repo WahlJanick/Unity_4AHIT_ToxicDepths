@@ -389,7 +389,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Was machst du hier?
+  m_text: Bis später, Sepp!
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -526,7 +526,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Servus! Ich bin Sepp. Zum ersten Mal hier unten?
+  m_text: Servus, ich bin der Sepp. Mir gehört der Laden hier. Hast du Erz dabei? Wirf es mir zu, ich kauf’s dir ab!
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -684,6 +684,7 @@ GameObject:
   - component: {fileID: 7810563023061391231}
   - component: {fileID: 371113318779634502}
   - component: {fileID: 6131171149248953107}
+  - component: {fileID: 7556402118861407182}
   m_Layer: 0
   m_Name: LanternFrogAdventurer
   m_TagString: Untagged
@@ -744,58 +745,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ToxicDepths.FrogGreeting
   speechBubble: {fileID: 7058703327666437955}
-  speechText: {fileID: 7293014586783667470}
   firstChoice: {fileID: 1927703687282741373}
   secondChoice: {fileID: 1690554338260527869}
-  nodes:
-  - id: greeting
-    line: Servus! Ich bin Sepp. Zum ersten Mal hier unten?
-    first:
-      label: Ja. Was erwartet mich?
-      nextNode: mine
-    second:
-      label: Was machst du hier?
-      nextNode: stand
-  - id: mine
-    line: "Oben ist es noch ruhig. Tiefer unten gibt\u2019s besseres Erz. Fr\xFCher bin ich selbst hinunter."
-    first:
-      label: Wieso nicht mehr?
-      nextNode: past
-    second:
-      label: "Wie finde ich zur\xFCck?"
-      nextNode: wayBack
-  - id: stand
-    line: "Ich halte hier die Stellung. Fr\xFCher war ich selbst Sch\xFCrfer. Die Laterne ist noch von damals."
-    first:
-      label: "Erz\xE4hl mir davon."
-      nextNode: past
-    second:
-      label: Was liegt tiefer unten?
-      nextNode: mine
-  - id: past
-    line: "Unten ging mir mal das Licht aus. Ich hab mich an der Wand bis hierher zur\xFCckgetastet."
-    first:
-      label: Wie vermeide ich das?
-      nextNode: wayBack
-    second:
-      label: "Das klingt \xFCbel."
-      nextNode: farewell
-  - id: wayBack
-    line: "Merk dir die Abzweigungen auf dem Hinweg. Auf dem R\xFCckweg schaut alles anders aus."
-    first:
-      label: Danke, Sepp.
-      nextNode: farewell
-    second:
-      label: Was machst du hier?
-      nextNode: stand
-  - id: farewell
-    line: "Pass auf dich auf. Wenn du zur\xFCckkommst, erz\xE4hl mir, was du unten gefunden hast."
-    first:
-      label: "Mach ich. Bis sp\xE4ter!"
-      nextNode: 
-    second:
-      label: Eine Frage zur Mine.
-      nextNode: mine
 --- !u!1 &8108288754798152873
 GameObject:
   m_ObjectHideFlags: 0
@@ -861,7 +812,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Ja. Was erwartet mich?
+  m_text: Shop öffnen
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -1035,3 +986,15 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 7252cbe37b451ac499544d02b2ca08d7, type: 3}
   m_PrefabInstance: {fileID: 9039463476705856195}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &7556402118861407182
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7395687398863434312}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 236d558a26154e339582b25ccebb6d06, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ToxicDepths.OreBuyer

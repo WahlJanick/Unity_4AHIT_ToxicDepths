@@ -15,6 +15,7 @@ namespace ToxicDepths
         private static readonly Color Accent = new Color(0.40f, 0.94f, 0.66f);
 
         [SerializeField, Min(0)] private int startingEmeralds = 6;
+        [SerializeField, Min(1)] private int oreSalePrice = 1;
         [SerializeField] private Sprite emeraldIcon;
         [SerializeField] private Sprite stoneIcon;
 
@@ -27,6 +28,8 @@ namespace ToxicDepths
         private bool isOpen;
         private int emeralds;
         private int stones;
+        private int saleBalance;
+        private float saleMessageUntil;
         private string purchaseMessage;
         private GUIStyle heading;
         private GUIStyle line;
@@ -103,7 +106,13 @@ namespace ToxicDepths
             RefreshOutputSlots();
         }
 
-        private void SetOpen(bool open)
+        internal void CreditOreSale()
+        {
+            saleBalance += oreSalePrice;
+            saleMessageUntil = Time.unscaledTime + 3f;
+        }
+
+        internal void SetOpen(bool open)
         {
             isOpen = open;
             viewedMachine = null;
@@ -137,7 +146,8 @@ namespace ToxicDepths
         private void OnGUI()
         {
             if (Event.current.type != EventType.Repaint) return;
-            if (!isOpen && viewedMachine == null) return;
+            bool showSale = Time.unscaledTime < saleMessageUntil && !movement.IsInConversation;
+            if (!isOpen && viewedMachine == null && !showSale) return;
 
             if (heading == null)
             {
@@ -150,7 +160,17 @@ namespace ToxicDepths
             }
 
             if (isOpen) DrawShop();
-            else DrawProgress(viewedMachine);
+            else
+            {
+                if (viewedMachine != null) DrawProgress(viewedMachine);
+                if (showSale)
+                {
+                    var receipt = new Rect((Screen.width - 280f) * 0.5f, 24f, 280f, 32f);
+                    DrawRect(receipt, Panel);
+                    GUI.Label(new Rect(receipt.x + 10f, receipt.y + 3f, 260f, 26f),
+                        $"Erz verkauft · +{oreSalePrice}   Guthaben {saleBalance}", line);
+                }
+            }
         }
 
         private void DrawProgress(Shredder machine)
@@ -178,7 +198,7 @@ namespace ToxicDepths
             DrawRect(panel, Panel);
             DrawRect(new Rect(panel.x, panel.y, panel.width, 3f), Accent);
             GUI.Label(new Rect(panel.x + 18f, panel.y + 15f, 404f, 28f), "Zerschredderer-Shop", heading);
-            GUI.Label(new Rect(panel.x + 18f, panel.y + 44f, 404f, 25f), $"Smaragde im Inventar   {emeralds}", line);
+            GUI.Label(new Rect(panel.x + 18f, panel.y + 44f, 404f, 25f), $"Smaragde   {emeralds}      Guthaben   {saleBalance}", line);
 
             for (int i = 1; i < Shredder.Models.Count; i++)
             {
