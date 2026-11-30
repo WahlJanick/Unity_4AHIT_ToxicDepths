@@ -12,6 +12,7 @@ namespace ToxicDepths.Mining
         private Rigidbody body;
         private BoxCollider hitbox;
         private MeshRenderer[] visuals;
+        private bool[] hiddenRenderStates;
         private MeshRenderer[] outlineRenderers;
         private Pose[] restVisualPoses;
         private Pose heldVisualAdjustment = Pose.identity;
@@ -21,6 +22,7 @@ namespace ToxicDepths.Mining
 
         public bool IsHeld { get; private set; }
         public float ShredderSeconds { get; private set; } = 6f;
+        internal ShredderOutputPickup.Kind OutputKind { get; private set; }
         public Sprite HotbarIcon { get; private set; }
         public Vector3 Size => hitbox.size;
 
@@ -64,6 +66,7 @@ namespace ToxicDepths.Mining
 
             var chunk = root.AddComponent<OreChunk>();
             chunk.ShredderSeconds = deposit.ShredderSeconds;
+            chunk.OutputKind = deposit.OutputKind;
             chunk.HotbarIcon = deposit.HotbarIcon;
             chunk.visuals = root.GetComponentsInChildren<MeshRenderer>();
             chunk.ConfigureHeldVisualPose(deposit);
@@ -126,6 +129,26 @@ namespace ToxicDepths.Mining
         internal void SetCarryPose(Transform grip)
         {
             transform.SetPositionAndRotation(grip.position, grip.rotation);
+        }
+
+        internal void SetHeldModelVisible(bool visible)
+        {
+            if (visible)
+            {
+                if (hiddenRenderStates == null) return;
+                for (int i = 0; i < visuals.Length; i++)
+                    visuals[i].forceRenderingOff = hiddenRenderStates[i];
+                hiddenRenderStates = null;
+                return;
+            }
+
+            if (hiddenRenderStates != null) return;
+            hiddenRenderStates = new bool[visuals.Length];
+            for (int i = 0; i < visuals.Length; i++)
+            {
+                hiddenRenderStates[i] = visuals[i].forceRenderingOff;
+                visuals[i].forceRenderingOff = true;
+            }
         }
 
         internal void SetViewLayer(int layer)
@@ -223,7 +246,10 @@ namespace ToxicDepths.Mining
 
         private void Release(Vector3 position, Quaternion rotation, Vector3 velocity, Vector3 spin)
         {
+            SetHeldModelVisible(true);
             IsHeld = false;
+            // Keep the carried Transform and the physics pose in sync on the release frame.
+            transform.SetPositionAndRotation(position, rotation);
             body.position = position;
             body.rotation = rotation;
             hitbox.enabled = true;

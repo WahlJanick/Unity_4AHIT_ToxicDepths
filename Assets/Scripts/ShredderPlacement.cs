@@ -37,9 +37,11 @@ namespace ToxicDepths
         private int lastSelectedSlot = -1;
         private readonly int[] shredderCounts = new int[Shredder.Models.Count];
 
+        internal bool HasUpgradedMotor { get; private set; }
         internal HotbarController Hotbar => hotbar;
         internal Shredder ShredderPrefab => shredderPrefab != null ? shredderPrefab.GetComponentInChildren<Shredder>() : null;
         internal bool CanStoreShredder => hotbar != null && footprint != null;
+        internal bool HasShredderInInventory => Array.Exists(shredderCounts, count => count > 0);
         internal bool HasSelectedShredder => CanStoreShredder && hotbar.SelectedIndex >= 0 &&
             hotbar.SelectedIndex < shredderCounts.Length && shredderCounts[hotbar.SelectedIndex] > 0;
 
@@ -57,6 +59,13 @@ namespace ToxicDepths
             Array.Clear(shredderCounts, 0, shredderCounts.Length);
             for (int i = 1; i < shredderCounts.Length; i++) RefreshSlot(i);
             GiveShredder();
+        }
+
+        internal void UpgradeMotor()
+        {
+            HasUpgradedMotor = true;
+            foreach (var machine in FindObjectsByType<Shredder>(FindObjectsInactive.Include))
+                if (machine.gameObject.scene == gameObject.scene) machine.UpgradeMotor();
         }
 
         public bool GiveShredder(int model = 0)
@@ -116,7 +125,7 @@ namespace ToxicDepths
             var machine = Instantiate(shredderPrefab, pose.position, pose.rotation);
             SceneManager.MoveGameObjectToScene(machine, gameObject.scene);
             var processor = machine.GetComponentInChildren<Shredder>();
-            if (processor != null) processor.ConfigureModel(slot);
+            if (processor != null) processor.ConfigureModel(slot, HasUpgradedMotor);
             shredderCounts[slot]--;
             RefreshSlot(slot);
             if (!HasSelectedShredder) HidePreview();
@@ -148,7 +157,7 @@ namespace ToxicDepths
             var machine = Instantiate(shredderPrefab, pose.position, pose.rotation);
             SceneManager.MoveGameObjectToScene(machine, gameObject.scene);
             var processor = machine.GetComponentInChildren<Shredder>();
-            processor.ConfigureModel(slot);
+            processor.ConfigureModel(slot, HasUpgradedMotor);
             processor.PackForPickup();
             var body = machine.GetComponent<Rigidbody>();
             ItemDropPhysics.Launch(body, playerCamera, speed, charge);

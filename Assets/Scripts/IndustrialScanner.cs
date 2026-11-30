@@ -10,7 +10,7 @@ namespace ToxicDepths
     [DisallowMultipleComponent]
     public sealed class IndustrialScanner : MonoBehaviour
     {
-        private const int ScannerSlot = 6;
+        private const int ScannerSlot = 7;
 
         [SerializeField] private HotbarController hotbar;
         [SerializeField] private Camera playerCamera;

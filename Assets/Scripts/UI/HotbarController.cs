@@ -9,7 +9,7 @@ namespace ToxicDepths.UI
     [DisallowMultipleComponent]
     public sealed class HotbarController : MonoBehaviour
     {
-        public const int SlotCount = 7;
+        public const int SlotCount = 8;
 
         [Serializable]
         public sealed class Slot
@@ -53,6 +53,7 @@ namespace ToxicDepths.UI
                 if (keyboard.digit5Key.wasPressedThisFrame) { SelectSlot(4); return; }
                 if (keyboard.digit6Key.wasPressedThisFrame) { SelectSlot(5); return; }
                 if (keyboard.digit7Key.wasPressedThisFrame) { SelectSlot(6); return; }
+                if (keyboard.digit8Key.wasPressedThisFrame) { SelectSlot(7); return; }
             }
             Mouse mouse = Mouse.current;
             if (mouse == null) return;

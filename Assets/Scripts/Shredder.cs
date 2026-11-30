@@ -15,6 +15,7 @@ namespace ToxicDepths
         [SerializeField] private Transform animatedModel;
         [SerializeField] private Rigidbody emeraldPrefab;
         [SerializeField] private Rigidbody stonePrefab;
+        [SerializeField] private Rigidbody rubyPrefab;
 
         [Header("Abbauen")]
         [SerializeField, Min(1)] private int hitsToDismantle = 3;
@@ -22,10 +23,12 @@ namespace ToxicDepths
 
         private BoxCollider intake;
         private Pose restPose;
-        private readonly Queue<float> pendingBatches = new Queue<float>();
+        private readonly Queue<(float Duration, ShredderOutputPickup.Kind Gem)> pendingBatches = new();
+        private bool upgradedMotor;
         private float currentCycleSeconds;
         private float readyAt;
-        private int emeraldsToEject;
+        private int gemsToEject;
+        private ShredderOutputPickup.Kind gemToEject;
         private int stonesToEject;
         private float nextEjectionAt;
         private int dismantleHits;
@@ -34,7 +37,7 @@ namespace ToxicDepths
 
         internal int ModelIndex { get; private set; }
         internal GameObject Root => outlet != null && outlet.parent != null ? outlet.parent.gameObject : gameObject;
-        private bool HasOutput => emeraldsToEject + stonesToEject > 0;
+        private bool HasOutput => gemsToEject + stonesToEject > 0;
         private bool IsIdle => !IsProcessing && !HasOutput && pendingBatches.Count == 0;
         internal bool CanPickUp => isPacked && isActiveAndEnabled && IsIdle;
         internal bool CanAcceptOre => !isPacked && isActiveAndEnabled && outlet != null && emeraldPrefab != null && stonePrefab != null &&
@@ -46,7 +49,12 @@ namespace ToxicDepths
             : 0f;
 
         internal Rigidbody GetOutputPrefab(ShredderOutputPickup.Kind kind) =>
-            kind == ShredderOutputPickup.Kind.Emerald ? emeraldPrefab : stonePrefab;
+            kind switch
+            {
+                ShredderOutputPickup.Kind.Emerald => emeraldPrefab,
+                ShredderOutputPickup.Kind.Ruby => rubyPrefab,
+                _ => stonePrefab
+            };
 
         internal static Shredder Find(Collider collider)
         {
@@ -57,9 +65,21 @@ namespace ToxicDepths
             return machine != null ? machine : collider.GetComponentInChildren<Shredder>();
         }
 
-        internal void ConfigureModel(int index)
+        internal void ConfigureModel(int index, bool upgradeMotor = false)
         {
             ModelIndex = index;
+            if (upgradeMotor) UpgradeMotor();
+        }
+
+        internal void UpgradeMotor()
+        {
+            if (upgradedMotor) return;
+            upgradedMotor = true;
+            if (!IsProcessing) return;
+
+            // Keep the progress already made on the ore currently in the machine.
+            readyAt = Time.time + SecondsRemaining * 0.5f;
+            currentCycleSeconds *= 0.5f;
         }
 
         internal void SetOutline(Material material)
@@ -134,7 +154,7 @@ namespace ToxicDepths
             if (!CanAcceptOre) return;
             Rigidbody body = other.attachedRigidbody;
             if (body == null || body.linearVelocity.y > 0.15f ||
-                !body.TryGetComponent(out OreChunk ore)) return;
+                !body.TryGetComponent(out OreChunk ore) || GetOutputPrefab(ore.OutputKind) == null) return;
 
             float standardSeconds = ore.ShredderSeconds;
 
@@ -145,20 +165,20 @@ namespace ToxicDepths
                 Mathf.Abs(center.z - intake.center.z) > intake.size.z * 0.5f ||
                 !ore.TryConsumeThrown()) return;
 
-            EnqueueOre(standardSeconds);
+            EnqueueOre(standardSeconds, ore.OutputKind);
         }
 
-        private void EnqueueOre(float standardSeconds)
+        private void EnqueueOre(float standardSeconds, ShredderOutputPickup.Kind gem)
         {
             float duration = Mathf.Max(0.1f, standardSeconds) * Models[ModelIndex].DurationMultiplier;
-            pendingBatches.Enqueue(duration);
+            pendingBatches.Enqueue((duration, gem));
             if (!IsProcessing && !HasOutput) StartNextCycle();
         }
 
         private void StartNextCycle()
         {
             hitFeedbackTime = 0f;
-            currentCycleSeconds = pendingBatches.Dequeue();
+            currentCycleSeconds = pendingBatches.Peek().Duration * (upgradedMotor ? 0.5f : 1f);
             readyAt = Time.time + currentCycleSeconds;
         }
 
@@ -175,8 +195,9 @@ namespace ToxicDepths
                 {
                     RestoreModel();
                     currentCycleSeconds = 0f;
-                    emeraldsToEject = Random.Range(1, 3);
+                    gemsToEject = Random.Range(1, 3);
                     stonesToEject = Random.Range(1, 4);
+                    gemToEject = pendingBatches.Dequeue().Gem;
                 }
             }
             else UpdateHitFeedback(Time.deltaTime);
@@ -227,17 +248,17 @@ namespace ToxicDepths
 
         private void EjectNextPiece()
         {
-            bool emerald = Random.Range(0, emeraldsToEject + stonesToEject) < emeraldsToEject;
-            if (emerald) emeraldsToEject--;
+            bool gem = Random.Range(0, gemsToEject + stonesToEject) < gemsToEject;
+            if (gem) gemsToEject--;
             else stonesToEject--;
 
-            Rigidbody prefab = emerald ? emeraldPrefab : stonePrefab;
+            Rigidbody prefab = gem ? GetOutputPrefab(gemToEject) : stonePrefab;
             Vector3 position = outlet.TransformPoint(new Vector3(Random.Range(-0.07f, 0.07f), 0f, 0.035f));
             Quaternion rotation = outlet.rotation * Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
             var piece = Instantiate(prefab, position, rotation);
             Vector3 velocity = outlet.forward * Random.Range(2.35f, 2.85f) +
                 outlet.up * Random.Range(0.5f, 0.85f) + outlet.right * Random.Range(-0.7f, 0.7f);
-            if (!emerald)
+            if (!gem)
             {
                 // A clear upward kick in world Y, even when the outlet points down a slope.
                 velocity.y = Random.Range(2.2f, 3f);
