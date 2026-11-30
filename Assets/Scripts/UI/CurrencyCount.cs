@@ -8,12 +8,12 @@ namespace ToxicDepths.UI
     [DisallowMultipleComponent]
     public sealed class CurrencyCount : MonoBehaviour
     {
-        [Header("Anzeige")]
+        [Header("Display")]
         [SerializeField, Min(0)] private int amount;
         [SerializeField] private TMP_Text amountLabel;
         [SerializeField] private TMP_Text changeLabel;
 
-        [Header("Aenderungsanzeige")]
+        [Header("Balance Change")]
         [SerializeField, Min(0.1f)] private float changeDuration = 2f;
         [SerializeField] private Color incomeColor = new Color(0.4f, 0.94f, 0.66f);
         [SerializeField] private Color expenseColor = new Color(1f, 0.42f, 0.36f);

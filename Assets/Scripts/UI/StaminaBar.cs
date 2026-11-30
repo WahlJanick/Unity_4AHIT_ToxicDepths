@@ -8,15 +8,15 @@ namespace ToxicDepths.UI
     [DisallowMultipleComponent]
     public sealed class StaminaBar : MonoBehaviour
     {
-        [Header("Ausdauer")]
-        [Tooltip("0 = leer, 1 = volle Basisstamina. Wird von PlayerVitals aktualisiert.")]
+        [Header("Stamina")]
+        [Tooltip("0 is empty and 1 is full base stamina. PlayerVitals updates this value.")]
         [SerializeField, Range(0f, 1f)] private float normalizedValue = 1f;
 
-        [Header("Farbe")]
-        [Tooltip("Faerbt die Fuellung; die Blasen erhalten eine hellere Variante derselben Farbe.")]
+        [Header("Color")]
+        [Tooltip("Sets the fill color. The bubbles use a lighter shade of the same color.")]
         [SerializeField] private Color fillColor = new Color(0.3f, 0.78f, 1f, 1f);
 
-        [Header("Referenzen")]
+        [Header("References")]
         [SerializeField] private VerticalProgressBar progressBar;
         [SerializeField] private Graphic fillImage;
         [SerializeField] private Graphic detailImage;

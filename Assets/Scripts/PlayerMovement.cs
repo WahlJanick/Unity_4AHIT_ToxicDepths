@@ -3,29 +3,30 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using ToxicDepths;
 using ToxicDepths.Mining;
+using ToxicDepths.UI;
 
 [RequireComponent(typeof(CharacterController), typeof(PlayerVitals))]
 [DisallowMultipleComponent]
 public class PlayerMovement : MonoBehaviour
 {
-    [Header("Bewegung")]
+    [Header("Movement")]
     [SerializeField, Min(0f)] private float moveSpeed = 5f;
     [SerializeField, Min(0f)] private float sprintSpeed = 8.5f;
-    [Tooltip("Beschleunigung nach unten in Metern pro Sekunde zum Quadrat.")]
+    [Tooltip("Downward acceleration in meters per second squared.")]
     [SerializeField] private float gravity = -20f;
 
-    [Header("Springen")]
-    [Tooltip("Sprunghoehe in Metern. 0 deaktiviert das Springen.")]
+    [Header("Jumping")]
+    [Tooltip("Jump height in meters. Set to 0 to disable jumping.")]
     [SerializeField, Min(0f)] private float jumpHeight = 1.5f;
 
-    [Header("Mausblick")]
-    [Tooltip("Die Kamera muss ein Kindobjekt des Spielers sein.")]
+    [Header("Mouse Look")]
+    [Tooltip("The camera must be a child of the player.")]
     [SerializeField] private Camera playerCamera;
-    [Tooltip("Optional: das Pilzling-Modell. Es wird in der Ego-Sicht inklusive Schatten ausgeblendet.")]
+    [Tooltip("Optional player model. The first-person view hides the model and its shadows.")]
     [SerializeField] private Transform playerModel;
-    [Tooltip("Statisch gehaltenes Werkzeug mit Hand fuer die Ego-Sicht. Kindobjekt der Kamera.")]
+    [Tooltip("First-person held tool and hand. Use a child of the camera.")]
     [SerializeField] private GameObject firstPersonHeldItem;
-    [Tooltip("Drehung in Grad pro Pixel Mausbewegung.")]
+    [Tooltip("Rotation in degrees per pixel of mouse movement.")]
     [SerializeField, Min(0f)] private float mouseSensitivity = 0.1f;
     [SerializeField, Range(0f, 89f)] private float maxLookAngle = 85f;
 
@@ -238,6 +239,14 @@ public class PlayerMovement : MonoBehaviour
         SetCursorLocked(!HasModalInput && !controlsPaused && isActiveAndEnabled && Application.isFocused);
     }
 
+    internal void Collapse()
+    {
+        enabled = false;
+        if (mining != null) mining.enabled = false;
+        if (TryGetComponent(out ShredderShop shop)) shop.enabled = false;
+        gameObject.AddComponent<PlayerDefeat>().Begin(playerCamera, controller);
+    }
+
     private void Update()
     {
         var keyboard = Keyboard.current;
@@ -310,6 +319,7 @@ public class PlayerMovement : MonoBehaviour
         bool wantsToSprint = controlsActive && input.sqrMagnitude > 0.01f && sprintAction.IsPressed() &&
             (mining == null || !mining.IsCarryingOre);
         float sprintFraction = vitals.UpdateSprint(wantsToSprint, Time.deltaTime);
+        if (vitals.IsDefeated) return;
         float speed = Mathf.Lerp(moveSpeed, Mathf.Max(moveSpeed, sprintSpeed), sprintFraction);
         Vector3 velocity = (right * input.x + forward * input.y) * speed;
 

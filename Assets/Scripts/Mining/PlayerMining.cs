@@ -28,10 +28,10 @@ namespace ToxicDepths.Mining
     public sealed class PlayerMining : MonoBehaviour
     {
         internal const float SpeedPerTier = 0.2f;
-        private const int PickaxeSlot = 5;
+        private const int PickaxeItem = 5;
         private const string ShopCounterLayer = "Shop Counter";
 
-        [Header("Referenzen")]
+        [Header("References")]
         [SerializeField] private Camera playerCamera;
         [SerializeField] private Transform heldPickaxe;
         [SerializeField] private HotbarController hotbar;
@@ -44,21 +44,21 @@ namespace ToxicDepths.Mining
 
         [SerializeField] private PickaxeTier[] pickaxeUpgrades = System.Array.Empty<PickaxeTier>();
 
-        [Header("Abbauen")]
+        [Header("Mining")]
         [SerializeField, Min(0.1f)] private float reach = 3f;
         [SerializeField, Min(1)] private int damagePerHit = 1;
-        [Tooltip("Verbraucht zusaetzlich Energie gemaess PlayerVitals.energyPerStamina.")]
+        [Tooltip("Also consumes energy according to PlayerVitals.energyPerStamina.")]
         [SerializeField, Min(0f)] private float staminaPerSwing = 12f;
         [SerializeField] private LayerMask hitLayers = Physics.DefaultRaycastLayers;
 
-        [Header("Tragen und Werfen")]
+        [Header("Carrying and Throwing")]
         [SerializeField, Min(0.1f)] private float tapThrowSpeed = 3.2f;
         [FormerlySerializedAs("throwSpeed")]
         [SerializeField, Min(0.1f)] private float chargedThrowSpeed = 9f;
         [SerializeField, Min(0.05f)] private float throwChargeTime = 1.25f;
         [SerializeField] private Vector3 carryOffset = new Vector3(0f, -0.3f, 1.24f);
 
-        [Header("Schlaganimation")]
+        [Header("Swing Animation")]
         [SerializeField, Min(0.1f)] private float swingDuration = 0.7f;
         [SerializeField, Range(0.3f, 0.7f)] private float impactTime = 0.45f;
         [SerializeField] private Vector3 windupEuler = new Vector3(-30f, 10f, -18f);
@@ -114,7 +114,7 @@ namespace ToxicDepths.Mining
         internal void MarkInteractionUsed() => interactionFrame = Time.frameCount;
         internal float GetThrowSpeed(float charge) => Mathf.Lerp(tapThrowSpeed, chargedThrowSpeed, Mathf.Clamp01(charge));
         internal bool ShouldShowPickaxe => hasPickaxe && !IsCarryingOre &&
-            (hotbar == null || hotbar.SelectedIndex == PickaxeSlot);
+            (hotbar == null || hotbar.SelectedItem == PickaxeItem);
         public float SwingProgress => IsSwinging ? Mathf.Clamp01(swingElapsed / SwingDuration) : 0f;
         private bool CanInteract => isActiveAndEnabled && movement != null && movement.CanUseTools &&
             playerCamera != null;
@@ -149,7 +149,7 @@ namespace ToxicDepths.Mining
 
         private void Start()
         {
-            if (hotbar != null && pickaxeIcon != null) hotbar.SetSlot(PickaxeSlot, pickaxeIcon, hasPickaxe ? 1 : 0);
+            if (hasPickaxe) EquipPickaxe(pickaxeTier, chooseFreeSlot: true);
         }
 
         private void OnEnable()
@@ -225,7 +225,7 @@ namespace ToxicDepths.Mining
         public bool TryStartSwing()
         {
             if (IsSwinging || !CanControlTool()) return false;
-            if (!vitals.TrySpendStamina(staminaPerSwing))
+            if (!vitals.TrySpendStamina(staminaPerSwing) || vitals.IsDefeated)
             {
                 retryAt = Time.time + 0.2f;
                 return false;
@@ -380,8 +380,7 @@ namespace ToxicDepths.Mining
             if (!IsCarryingOre || playerCamera == null) return false;
             var cameraTransform = playerCamera.transform;
             var shredder = TryAim(out RaycastHit hit) ? Shredder.Find(hit.collider) : null;
-            bool fed = charge < 0.15f && shredder != null && shredder.CanAcceptOre &&
-                heldOre.TryThrowInto(cameraTransform.position, shredder.transform.position);
+            bool fed = charge < 0.15f && shredder != null && shredder.TryFeed(heldOre);
             if (!fed && !TryThrowNormally(cameraTransform, charge)) return false;
 
             heldOre = null;
@@ -392,7 +391,7 @@ namespace ToxicDepths.Mining
 
         internal bool TryDropPickaxe(float charge)
         {
-            if (!hasPickaxe || IsCarryingOre || droppedPickaxePrefab == null || playerCamera == null) return false;
+            if (!ShouldShowPickaxe || droppedPickaxePrefab == null || playerCamera == null) return false;
             var box = droppedPickaxePrefab.GetComponent<BoxCollider>();
             if (box == null || !ItemDropPhysics.TryGetPose(playerCamera, new Bounds(box.center, box.size), out Pose pose)) return false;
             var item = Instantiate(droppedPickaxePrefab, pose.position, pose.rotation);
@@ -401,7 +400,7 @@ namespace ToxicDepths.Mining
             hasPickaxe = false;
             holdToMine = false;
             CancelSwing();
-            if (hotbar != null) hotbar.SetSlot(PickaxeSlot, CurrentPickaxe?.icon ?? pickaxeIcon, 0);
+            if (hotbar != null) hotbar.SetSlot(PickaxeItem, null, 0);
             UpdatePickaxeVisibility();
             return true;
         }
@@ -411,7 +410,7 @@ namespace ToxicDepths.Mining
             if (hasPickaxe || IsCarryingOre || tier < 0 || tier > pickaxeUpgrades.Length) return false;
             hasPickaxe = true;
             MarkInteractionUsed();
-            EquipPickaxe(tier);
+            EquipPickaxe(tier, chooseFreeSlot: true);
             return true;
         }
 
@@ -422,15 +421,19 @@ namespace ToxicDepths.Mining
             return true;
         }
 
-        private void EquipPickaxe(int tier)
+        private void EquipPickaxe(int tier, bool chooseFreeSlot = false)
         {
             pickaxeTier = tier;
             var variant = CurrentPickaxe ?? standardPickaxe;
             if (heldModel != null) variant.ApplyTo(heldModel);
             if (hotbar != null)
             {
-                hotbar.SetSlot(PickaxeSlot, variant.icon, 1);
-                hotbar.SelectSlot(PickaxeSlot);
+                if (chooseFreeSlot) hotbar.PlaceItemInFreeSlot(PickaxeItem, variant.icon);
+                else
+                {
+                    hotbar.SetSlot(PickaxeItem, variant.icon);
+                    hotbar.SelectItem(PickaxeItem);
+                }
             }
             UpdatePickaxeVisibility();
         }
@@ -477,13 +480,13 @@ namespace ToxicDepths.Mining
         {
             if (carrying && carryGrip == null)
             {
-                carryGrip = new GameObject("Erz-Tragepunkt").transform;
+                carryGrip = new GameObject("Ore Grip").transform;
                 carryGrip.SetParent(playerCamera.transform, false);
                 CreateCarryCamera();
                 if (carryHand != null && carryHand.TryGetComponent(out MeshRenderer source))
                 {
-                    leftHand = CreateHand(carryGrip, "Linke Hand", -1f, source);
-                    rightHand = CreateHand(carryGrip, "Rechte Hand", 1f, source);
+                    leftHand = CreateHand(carryGrip, "Left Hand", -1f, source);
+                    rightHand = CreateHand(carryGrip, "Right Hand", 1f, source);
                 }
             }
 
@@ -573,15 +576,15 @@ namespace ToxicDepths.Mining
         private void CreateOutputGrip()
         {
             CreateCarryCamera();
-            outputGrip = new GameObject("Material in der Hand").transform;
+            outputGrip = new GameObject("Held Material").transform;
             outputGrip.SetParent(playerCamera.transform, false);
             outputGrip.SetLocalPositionAndRotation(new Vector3(0.27f, -0.17f, 0.74f),
                 Quaternion.Euler(-6f, -20f, -12f));
 
             if (carryHand != null && carryHand.TryGetComponent(out MeshRenderer source))
-                outputHand = CreateHand(outputGrip, "Rechte Hand", 1f, source);
+                outputHand = CreateHand(outputGrip, "Right Hand", 1f, source);
 
-            var model = new GameObject("Materialmodell", typeof(MeshFilter), typeof(MeshRenderer));
+            var model = new GameObject("Material Model", typeof(MeshFilter), typeof(MeshRenderer));
             model.layer = carryLayer >= 0 ? carryLayer : Physics.IgnoreRaycastLayer;
             model.transform.SetParent(outputGrip, false);
             outputMesh = model.GetComponent<MeshFilter>();
@@ -616,9 +619,9 @@ namespace ToxicDepths.Mining
                 heldPickaxe.gameObject.SetActive(HeldItemsVisible && ShouldShowPickaxe);
         }
 
-        private void OnHotbarSelectionChanged(int index)
+        private void OnHotbarSelectionChanged(int _)
         {
-            if (index != PickaxeSlot)
+            if (!ShouldShowPickaxe)
             {
                 holdToMine = false;
                 CancelSwing();
@@ -635,7 +638,7 @@ namespace ToxicDepths.Mining
             var stack = playerCamera.GetUniversalAdditionalCameraData().cameraStack;
             if (stack == null) return;
 
-            var view = new GameObject("Erz-Kamera", typeof(Camera));
+            var view = new GameObject("Held Item Camera", typeof(Camera));
             view.transform.SetParent(playerCamera.transform, false);
             carryCamera = view.GetComponent<Camera>();
             carryCamera.CopyFrom(playerCamera);

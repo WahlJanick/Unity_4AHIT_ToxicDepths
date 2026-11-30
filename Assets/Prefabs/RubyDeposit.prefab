@@ -51,6 +51,9 @@ MonoBehaviour:
   onDepleted:
     m_PersistentCalls:
       m_Calls: []
+  alignToFloorOnStart: 0
+  poisonSmoke: {fileID: 0}
+  poisonSmokeMaterial: {fileID: 0}
   shredderSeconds: 8
   outputKind: 2
   overrideHeldMeshPose: 0

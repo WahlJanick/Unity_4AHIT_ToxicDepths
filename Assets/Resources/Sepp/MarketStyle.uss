@@ -6,9 +6,10 @@ Button { margin: 0; border-width: 0; -unity-font-style: bold; }
 .masthead, .buy { justify-content: space-between; }
 .kicker { color: #edc47f; -unity-font-style: bold; font-size: 12px; letter-spacing: 2px; }
 .title { -unity-font-style: bold; font-size: 35px; margin: 2px 0 0 0; }
-.close { font-size: 14px; color: #d8e4d6; padding: 7px 10px; border-radius: 6px; background-color: #32483d; }
+.close { width: 32px; height: 32px; flex-shrink: 0; margin-left: 12px; padding: 0; font-size: 22px; color: #d8e4d6; border-radius: 6px; background-color: #32483d; -unity-text-align: middle-center; }
 .close:hover, .close:focus { background-color: #466450; }
-.balances { padding: 12px 0; border-bottom-width: 1px; border-bottom-color: #435449; }
+.masthead { padding-bottom: 12px; border-bottom-width: 1px; border-bottom-color: #435449; }
+.balances { flex-shrink: 1; }
 .currency { margin-right: 20px; }
 .currency Label { font-size: 15px; color: #dedfce; }
 .goal-progress { color: #edc47f; font-size: 14px; white-space: normal; flex-shrink: 1; }
@@ -25,9 +26,11 @@ Button { margin: 0; border-width: 0; -unity-font-style: bold; }
 .buy { height: 35px; padding: 0 10px; background-color: #e9c886; border-radius: 5px; }
 .buy Label { color: #243327; font-size: 15px; -unity-font-style: bold; }
 .buy:hover, .buy:focus { background-color: #f7dd9d; }
-.buy:disabled { background-color: #9bad96; }
 .buy:active { background-color: #cfac66; }
 .key { padding: 0 5px; border-radius: 3px; border-width: 1px; border-color: #9c8557; }
+.buy:disabled { background-color: #434743; }
+.buy:disabled Label { color: #bac0ba; }
+.buy:disabled .key { border-color: #727972; }
 .footnote { font-size: 14px; color: #d4d7c4; white-space: normal; margin-top: 13px; }
 .receipt { position: absolute; top: 7%; align-self: center; background-color: #20352c; padding: 9px 14px; border-radius: 8px; border-left-width: 3px; border-left-color: #e9c886; }
 .receipt-body { margin-right: 18px; }

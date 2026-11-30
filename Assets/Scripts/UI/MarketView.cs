@@ -37,7 +37,7 @@ namespace ToxicDepths.UI
             panel.screenMatchMode = PanelScreenMatchMode.Expand;
             panel.sortingOrder = 200;
 
-            var host = new GameObject("Sepps Marktstand");
+            var host = new GameObject("Sepp Market");
             SceneManager.MoveGameObjectToScene(host, owner.gameObject.scene);
             document = host.AddComponent<UIDocument>();
             document.panelSettings = panel;
@@ -85,15 +85,16 @@ namespace ToxicDepths.UI
             int damage = mining.HitDamage + (nextPickaxe != null ? 1 : 0);
             float rate = mining.SwingRate + (nextPickaxe != null ? PlayerMining.SpeedPerTier : 0f);
             pickaxeStats.text = $"{damage} Schaden · {rate:0.#}× Tempo";
-            motorButton.SetEnabled(!motorOwned && hasShredder);
-            pickaxeButton.SetEnabled(nextPickaxe != null && mining.HasPickaxe);
+            motorButton.SetEnabled(!motorOwned && hasShredder && balance >= ShredderShop.MotorPrice);
+            pickaxeButton.SetEnabled(nextPickaxe != null && mining.HasPickaxe && balance >= ShredderShop.PickaxePrice);
             pickaxeName.text = displayedPickaxe?.name ?? mining.PickaxeName;
             if (displayedPickaxe?.icon != null) pickaxeImage.style.backgroundImage = new StyleBackground(displayedPickaxe.icon);
             motorPrice.text = motorOwned ? "Gekauft" : !hasShredder ? "Schredder mitbringen" : $"{ShredderShop.MotorPrice} Münzen";
             pickaxePrice.text = nextPickaxe == null ? "Höchste Stufe" : !mining.HasPickaxe ? "Erst aufheben" : $"{ShredderShop.PickaxePrice} Münzen";
             coins.text = $"{balance} Münzen";
             goalProgress.text = $"Demo-Ziel · {earnedCoins} / {goal} verdient";
-            message.text = feedback ?? $"Ankauf am Tresen · Stein {ShredderShop.StoneSalePrice} Münze  /  Smaragd {ShredderShop.EmeraldSalePrice}  /  Rubin {ShredderShop.RubySalePrice}";
+            message.text = feedback ?? string.Empty;
+            message.style.display = string.IsNullOrEmpty(feedback) ? DisplayStyle.None : DisplayStyle.Flex;
         }
 
         internal void ShowReceipt(ShredderOutputPickup.Kind kind, int price)

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -10,6 +11,8 @@ namespace ToxicDepths
     [DisallowMultipleComponent]
     public sealed class FrogGreeting : MonoBehaviour
     {
+        private const float PullDuration = 0.50f;
+
         [SerializeField] private Canvas speechBubble;
         [SerializeField, FormerlySerializedAs("tipChoice")] private Button firstChoice;
         [SerializeField, FormerlySerializedAs("goodbyeChoice")] private Button secondChoice;
@@ -17,9 +20,8 @@ namespace ToxicDepths
         [SerializeField] private Transform animatedVisual;
         private Vector3 restScale;
         private Quaternion restRotation;
-        private Transform morsel;
-        private Vector3 biteStart;
-        private Vector3 morselScale;
+        private Vector3 mouthInVisual;
+        private readonly List<Morsel> morsels = new();
         private float biteTime = -1f;
 
         private RectTransform dialogue;
@@ -28,12 +30,35 @@ namespace ToxicDepths
         private Camera viewer;
         private PlayerMovement player;
 
+        private readonly struct Morsel
+        {
+            public readonly Transform Visual;
+            public readonly Vector3 Start;
+            public readonly Quaternion Rotation;
+            public readonly Vector3 Scale;
+            public readonly float StartedAt;
+            public readonly ShredderShop Seller;
+            public readonly ShredderOutputPickup.Kind Kind;
+
+            public Morsel(Transform visual, ShredderShop seller, ShredderOutputPickup.Kind kind)
+            {
+                Visual = visual;
+                Start = visual.position;
+                Rotation = visual.rotation;
+                Scale = visual.localScale;
+                StartedAt = Time.time;
+                Seller = seller;
+                Kind = kind;
+            }
+        }
+
         private void Awake()
         {
             if (animatedVisual != null)
             {
                 restScale = animatedVisual.localScale;
                 restRotation = animatedVisual.localRotation;
+                mouthInVisual = animatedVisual.InverseTransformPoint(transform.TransformPoint(new Vector3(0f, 1.04f, 0.19f)));
             }
             if (speechBubble == null || firstChoice == null || secondChoice == null)
                 return;
@@ -66,6 +91,7 @@ namespace ToxicDepths
         private void LateUpdate()
         {
             AnimateBite();
+            AnimateMorsels();
             if (dialogue == null || !dialogue.gameObject.activeSelf) return;
             if (viewer == null || !viewer.isActiveAndEnabled || player == null)
             {
@@ -90,7 +116,7 @@ namespace ToxicDepths
             float viewWidth = Vector3.Dot(viewSize, viewer.transform.right);
             float viewHeight = Vector3.Dot(viewSize, viewer.transform.up);
             Rect bounds = dialogue.rect;
-            float scale = Mathf.Min(dialogueScale, Mathf.Min(viewWidth * 0.67f / bounds.width, viewHeight * 0.27f / bounds.height));
+            float scale = Mathf.Min(dialogueScale, Mathf.Min(viewWidth * 0.67f / bounds.width, viewHeight * 0.32f / bounds.height));
 
             float horizontal = scale / viewWidth;
             float vertical = scale / viewHeight;
@@ -104,44 +130,70 @@ namespace ToxicDepths
             dialogue.SetPositionAndRotation(viewer.ViewportToWorldPoint(anchor), viewer.transform.rotation);
         }
 
-        internal void Eat(ShredderOutputPickup product, Vector3 from)
+        internal bool TryEat(ShredderShop seller, ShredderOutputPickup product, Vector3 from)
         {
-            if (!isActiveAndEnabled || animatedVisual == null) return;
-            biteTime = 0f;
+            if (!isActiveAndEnabled || animatedVisual == null) return false;
             var source = product.GetComponentInChildren<MeshFilter>(true);
-            if (source == null || !source.TryGetComponent(out MeshRenderer surface)) return;
-            if (morsel == null)
-            {
-                morsel = new GameObject("Happen", typeof(MeshFilter), typeof(MeshRenderer)).transform;
-                morsel.SetParent(transform, false);
-            }
+            if (source == null || source.sharedMesh == null || !source.TryGetComponent(out MeshRenderer surface))
+                return false;
 
-            morsel.GetComponent<MeshFilter>().sharedMesh = source.sharedMesh;
-            morsel.GetComponent<MeshRenderer>().sharedMaterials = surface.sharedMaterials;
-            biteStart = from;
-            morselScale = source.transform.lossyScale;
-            morsel.SetPositionAndRotation(from, source.transform.rotation);
-            morsel.localScale = morselScale;
-            morsel.gameObject.SetActive(true);
+            var visual = new GameObject("Morsel", typeof(MeshFilter), typeof(MeshRenderer));
+            visual.layer = source.gameObject.layer;
+            visual.GetComponent<MeshFilter>().sharedMesh = source.sharedMesh;
+            visual.GetComponent<MeshRenderer>().sharedMaterials = surface.sharedMaterials;
+
+            Vector3 position = from + (source.transform.position - product.transform.position);
+            visual.transform.SetPositionAndRotation(position, source.transform.rotation);
+            visual.transform.localScale = source.transform.lossyScale;
+            visual.transform.SetParent(transform, true);
+            morsels.Add(new Morsel(visual.transform, seller, product.ItemKind));
+            biteTime = 0f;
+            return true;
+        }
+
+        private void AnimateMorsels()
+        {
+            for (int i = 0; i < morsels.Count;)
+            {
+                Morsel morsel = morsels[i];
+                float flight = Mathf.Clamp01((Time.time - morsel.StartedAt) / PullDuration);
+                if (flight >= 1f || morsel.Visual == null)
+                {
+                    morsels.RemoveAt(i);
+                    FinishMorsel(morsel);
+                    continue;
+                }
+
+                Vector3 mouth = animatedVisual.TransformPoint(mouthInVisual);
+                Vector3 control = Vector3.Lerp(morsel.Start, mouth, 0.55f) + Vector3.up * 0.32f + transform.forward * 0.15f;
+                float pull = Mathf.Lerp(flight, flight * flight, 0.7f);
+                morsel.Visual.position = Vector3.Lerp(Vector3.Lerp(morsel.Start, control, pull),
+                    Vector3.Lerp(control, mouth, pull), pull);
+                morsel.Visual.rotation = Quaternion.AngleAxis(150f * pull, transform.up) * morsel.Rotation;
+                float shrink = Mathf.Lerp(1f, 0.02f, Mathf.SmoothStep(0f, 1f, flight));
+                morsel.Visual.localScale = morsel.Scale * shrink;
+                i++;
+            }
+        }
+
+        private void FinishMorsel(Morsel morsel)
+        {
+            if (morsel.Visual != null)
+            {
+                morsel.Visual.gameObject.SetActive(false);
+                Destroy(morsel.Visual.gameObject);
+            }
+            if (gameObject.scene.isLoaded && morsel.Seller != null && morsel.Seller.isActiveAndEnabled)
+                morsel.Seller.CreditProductSale(morsel.Kind);
         }
 
         private void AnimateBite()
         {
             if (biteTime < 0f) return;
             biteTime += Time.deltaTime;
-            const float catchTime = 0.32f;
-            float flight = Mathf.Clamp01(biteTime / catchTime);
-            if (morsel != null && morsel.gameObject.activeSelf)
-            {
-                Vector3 mouth = transform.TransformPoint(new Vector3(0f, 1.04f, 0.19f));
-                morsel.position = Vector3.Lerp(biteStart, mouth, flight) +
-                    Vector3.up * (0.28f * Mathf.Sin(Mathf.PI * flight));
-                morsel.localScale = morselScale * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.65f, 1f, flight)));
-                if (flight >= 1f) morsel.gameObject.SetActive(false);
-            }
-
+            float flight = Mathf.Clamp01(biteTime / PullDuration);
             float reach = Mathf.Sin(Mathf.PI * flight);
-            float chew = Mathf.Clamp01((biteTime - catchTime) / 0.62f);
+            float chew = Mathf.Clamp01((biteTime - PullDuration) / 0.62f);
             float gulp = Mathf.Sin(chew * Mathf.PI * 3f) * (1f - chew);
             animatedVisual.localScale = Vector3.Scale(restScale,
                 new Vector3(1f + 0.20f * gulp, 1f + 0.10f * reach - 0.13f * gulp, 1f + 0.15f * gulp));
@@ -158,7 +210,6 @@ namespace ToxicDepths
                 animatedVisual.localScale = restScale;
                 animatedVisual.localRotation = restRotation;
             }
-            if (morsel != null) morsel.gameObject.SetActive(false);
         }
 
         private void OpenShop()
@@ -179,6 +230,8 @@ namespace ToxicDepths
 
         private void OnDisable()
         {
+            foreach (Morsel morsel in morsels) FinishMorsel(morsel);
+            morsels.Clear();
             ResetBite();
             Close();
         }

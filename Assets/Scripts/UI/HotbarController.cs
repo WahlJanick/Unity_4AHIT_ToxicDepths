@@ -9,24 +9,28 @@ namespace ToxicDepths.UI
     [DisallowMultipleComponent]
     public sealed class HotbarController : MonoBehaviour
     {
-        public const int SlotCount = 7;
+        public const int SlotCount = 8;
 
         [Serializable]
         public sealed class Slot
         {
             public Sprite icon;
-            [Min(0)] public int count = 1;
+            [Min(0)] public int count;
         }
 
-        [Header("Hotbar-Slots")]
-        [SerializeField] private Slot[] slots = { new Slot(), new Slot(), new Slot(), new Slot(), new Slot(), new Slot() };
+        [Header("Hotbar Slots")]
+        [SerializeField] private Slot[] slots = new Slot[SlotCount];
         [SerializeField, Range(0, SlotCount - 1)] private int selectedIndex;
-        [Header("Anzeige")]
+        [Header("Display")]
         [SerializeField] private HotbarSlotUI[] slotViews = new HotbarSlotUI[SlotCount];
-        [Header("Werkzeugwechsel")]
+        [Header("Selection")]
         [SerializeField] private UnityEvent<int> onSelectionChanged = new UnityEvent<int>();
 
+        // Keep item indices stable when their visible hotbar positions change.
+        private readonly int[] itemBySlot = { 0, 1, 2, 3, 4, 5, 6, 7 };
+
         public int SelectedIndex => selectedIndex;
+        internal int SelectedItem => itemBySlot[selectedIndex];
         public bool SelectionLocked { get; private set; }
         private Sprite carriedIcon;
         public UnityEvent<int> OnSelectionChanged => onSelectionChanged;
@@ -53,6 +57,7 @@ namespace ToxicDepths.UI
                 if (keyboard.digit5Key.wasPressedThisFrame) { SelectSlot(4); return; }
                 if (keyboard.digit6Key.wasPressedThisFrame) { SelectSlot(5); return; }
                 if (keyboard.digit7Key.wasPressedThisFrame) { SelectSlot(6); return; }
+                if (keyboard.digit8Key.wasPressedThisFrame) { SelectSlot(7); return; }
             }
             Mouse mouse = Mouse.current;
             if (mouse == null) return;
@@ -78,6 +83,24 @@ namespace ToxicDepths.UI
             Refresh(false);
         }
 
+        internal void SelectItem(int index) => SelectSlot(Array.IndexOf(itemBySlot, index));
+
+        internal void PlaceItemInFreeSlot(int index, Sprite icon)
+        {
+            EnsureSlots();
+            int currentSlot = Array.IndexOf(itemBySlot, index);
+            int freeSlot = slots[SelectedItem].count == 0 ? selectedIndex :
+                Array.FindIndex(itemBySlot, item => slots[item].count == 0);
+            if (freeSlot >= 0)
+            {
+                itemBySlot[currentSlot] = itemBySlot[freeSlot];
+                itemBySlot[freeSlot] = index;
+            }
+
+            SetSlot(index, icon);
+            SelectItem(index);
+        }
+
         public void SetCarriedItem(Sprite icon, bool carrying)
         {
             SelectionLocked = carrying;
@@ -91,8 +114,8 @@ namespace ToxicDepths.UI
             {
                 if (slotViews[i] == null) continue;
                 bool carried = SelectionLocked && i == selectedIndex;
-                slotViews[i].SetContent(i + 1, carried ? carriedIcon : slots[i].icon,
-                    carried ? 1 : slots[i].count);
+                Slot item = slots[itemBySlot[i]];
+                slotViews[i].SetContent(i + 1, carried ? carriedIcon : item.icon, carried ? 1 : item.count);
                 slotViews[i].SetSelected(i == selectedIndex, immediate);
             }
         }

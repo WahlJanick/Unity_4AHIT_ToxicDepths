@@ -129,7 +129,7 @@ GameObject:
   m_Component:
   - component: {fileID: 151558097}
   m_Layer: 0
-  m_Name: "Erzvorkommen \u2013 Gro\xDFe H\xF6hle"
+  m_Name: Ore Deposits - Large Cave
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -271,7 +271,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2606844236779894227, guid: e1c46665be7de324d8b73ce080537505, type: 3}
       propertyPath: m_Name
-      value: Rubinvorkommen
+      value: RubyDeposit
       objectReference: {fileID: 0}
     - target: {fileID: 3434042474382041093, guid: e1c46665be7de324d8b73ce080537505, type: 3}
       propertyPath: m_LocalPosition.x
@@ -471,7 +471,7 @@ Camera:
     y: 0
     width: 1
     height: 1
-  near clip plane: 0.3
+  near clip plane: 0.05
   far clip plane: 1000
   field of view: 60
   orthographic: 0
@@ -594,7 +594,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2606844236779894227, guid: e1c46665be7de324d8b73ce080537505, type: 3}
       propertyPath: m_Name
-      value: Rubinvorkommen
+      value: RubyDeposit
       objectReference: {fileID: 0}
     - target: {fileID: 3434042474382041093, guid: e1c46665be7de324d8b73ce080537505, type: 3}
       propertyPath: m_LocalPosition.x
@@ -636,6 +636,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7763808641500938970, guid: e1c46665be7de324d8b73ce080537505, type: 3}
+      propertyPath: poisonSmoke
+      value:
+      objectReference: {fileID: 265766274217486953, guid: d3015b7eea383f64d8b81f965cc466e7, type: 3}
+    - target: {fileID: 7763808641500938970, guid: e1c46665be7de324d8b73ce080537505, type: 3}
+      propertyPath: poisonSmokeMaterial
+      value:
+      objectReference: {fileID: 2100000, guid: cdf28ea53af2a315c7d4452bac0c2090, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -656,7 +664,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 8346667379515714042, guid: 997e3642c5fa9a44da5d340e806427ca, type: 3}
       propertyPath: m_Name
-      value: Pilzling
+      value: MushroomPlayer
       objectReference: {fileID: 0}
     - target: {fileID: 8691526643756282688, guid: 997e3642c5fa9a44da5d340e806427ca, type: 3}
       propertyPath: m_LocalPosition.x
@@ -717,7 +725,7 @@ GameObject:
   - component: {fileID: 598386609}
   - component: {fileID: 598386608}
   m_Layer: 0
-  m_Name: Smaragdvorkommen
+  m_Name: EmeraldDeposit
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -854,7 +862,7 @@ GameObject:
   - component: {fileID: 645173934}
   - component: {fileID: 645173933}
   m_Layer: 0
-  m_Name: Smaragdvorkommen
+  m_Name: EmeraldDeposit
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -987,7 +995,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2606844236779894227, guid: e1c46665be7de324d8b73ce080537505, type: 3}
       propertyPath: m_Name
-      value: Rubinvorkommen
+      value: RubyDeposit
       objectReference: {fileID: 0}
     - target: {fileID: 3434042474382041093, guid: e1c46665be7de324d8b73ce080537505, type: 3}
       propertyPath: m_LocalPosition.x
@@ -1029,6 +1037,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7763808641500938970, guid: e1c46665be7de324d8b73ce080537505, type: 3}
+      propertyPath: poisonSmoke
+      value:
+      objectReference: {fileID: 265766274217486953, guid: d3015b7eea383f64d8b81f965cc466e7, type: 3}
+    - target: {fileID: 7763808641500938970, guid: e1c46665be7de324d8b73ce080537505, type: 3}
+      propertyPath: poisonSmokeMaterial
+      value:
+      objectReference: {fileID: 2100000, guid: cdf28ea53af2a315c7d4452bac0c2090, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1225,7 +1241,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2606844236779894227, guid: e1c46665be7de324d8b73ce080537505, type: 3}
       propertyPath: m_Name
-      value: Rubinvorkommen
+      value: RubyDeposit
       objectReference: {fileID: 0}
     - target: {fileID: 3434042474382041093, guid: e1c46665be7de324d8b73ce080537505, type: 3}
       propertyPath: m_LocalPosition.x
@@ -1314,7 +1330,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1049403337}
   m_Layer: 0
-  m_Name: "Erzvorkommen \u2013 Kleine H\xF6hle"
+  m_Name: Ore Deposits - Small Cave
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1352,7 +1368,7 @@ GameObject:
   - component: {fileID: 1100994145}
   - component: {fileID: 1100994144}
   m_Layer: 0
-  m_Name: Smaragdvorkommen
+  m_Name: EmeraldDeposit
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1737,7 +1753,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 5fffb33900843dd4283eb21aebc4c61e, type: 3}
       propertyPath: m_Name
-      value: Meshy_AI_Emerald_Crystal_Cluster_20261103_texture
+      value: EmeraldCrystalCluster
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -1844,7 +1860,7 @@ GameObject:
   - component: {fileID: 1363348214}
   - component: {fileID: 1363348213}
   m_Layer: 0
-  m_Name: Smaragdvorkommen
+  m_Name: EmeraldDeposit
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1981,7 +1997,7 @@ GameObject:
   - component: {fileID: 1403010025}
   - component: {fileID: 1403010024}
   m_Layer: 0
-  m_Name: Smaragdvorkommen
+  m_Name: EmeraldDeposit
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2179,7 +2195,7 @@ GameObject:
   - component: {fileID: 1850809254}
   - component: {fileID: 1850809253}
   m_Layer: 0
-  m_Name: Smaragdvorkommen
+  m_Name: EmeraldDeposit
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2316,7 +2332,7 @@ GameObject:
   - component: {fileID: 1896335161}
   - component: {fileID: 1896335160}
   m_Layer: 0
-  m_Name: Smaragdvorkommen
+  m_Name: EmeraldDeposit
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2451,7 +2467,7 @@ GameObject:
   - component: {fileID: 1980110165}
   - component: {fileID: 1980110164}
   m_Layer: 4
-  m_Name: Pilzling_Hand
+  m_Name: MushroomPlayer_RightHand
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2672,6 +2688,7 @@ GameObject:
   - component: {fileID: 9000000007}
   - component: {fileID: 9000000008}
   - component: {fileID: 9000000009}
+  - component: {fileID: 9000000010}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -2870,6 +2887,36 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ToxicDepths.PlayerItemThrower
   rotationTapTime: 0.22
+--- !u!114 &9000000010
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9000000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1c9abc461604725997df15424ddc912, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ToxicDepths.IndustrialScanner
+  hotbar: {fileID: 9000000703}
+  playerCamera: {fileID: 330585545}
+  scannerModel: {fileID: 919132149155446097, guid: 22e0d001c8594c0899dff4d71af4a38e, type: 3}
+  rightHand: {fileID: 1980110164}
+  scanRange: 5
+  scanDuration: 1.5
+  aimAssistAngle: 6
+  scanLayers:
+    serializedVersion: 2
+    m_Bits: 4294967291
+  wireframeMaterial: {fileID: 2100000, guid: 874319694fdb4505b32a6e01307cc4ce, type: 2}
+  beamMaterial: {fileID: 2100000, guid: cb5682cb0e844d45bcd0ea8547eed3f4, type: 2}
+  oreTypeIcon: {fileID: 2800000, guid: 72bca99913f9f5f4a860528b7f77cce8, type: 3}
+  poisonIcon: {fileID: 2800000, guid: 68f988b1d46657d4fa7c0e623e6518b5, type: 3}
+  scanStart: {fileID: 0}
+  scanLoop: {fileID: 0}
+  scanComplete: {fileID: 0}
+  scanCancelled: {fileID: 0}
 --- !u!4 &9000000200 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 8691526643756282688, guid: 997e3642c5fa9a44da5d340e806427ca, type: 3}
@@ -3438,6 +3485,113 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5db5eb3c98a54c8d94bf17437afd6300, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ToxicDepths.FrogGreeting
+--- !u!1001 &9000001000
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 400000, guid: c019727746fa439ebed4a85d9cc0adac, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 7.8
+      objectReference: {fileID: 0}
+    - target: {fileID: 400000, guid: c019727746fa439ebed4a85d9cc0adac, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.18
+      objectReference: {fileID: 0}
+    - target: {fileID: 400000, guid: c019727746fa439ebed4a85d9cc0adac, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -4.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 100000, guid: c019727746fa439ebed4a85d9cc0adac, type: 3}
+      propertyPath: m_Name
+      value: PoisonousEmeraldDeposit
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: c019727746fa439ebed4a85d9cc0adac, type: 3}
+--- !u!1001 &9000001100
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 400000, guid: c019727746fa439ebed4a85d9cc0adac, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 5.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 400000, guid: c019727746fa439ebed4a85d9cc0adac, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.18
+      objectReference: {fileID: 0}
+    - target: {fileID: 400000, guid: c019727746fa439ebed4a85d9cc0adac, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -7.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 100000, guid: c019727746fa439ebed4a85d9cc0adac, type: 3}
+      propertyPath: m_Name
+      value: PoisonousEmeraldDeposit (1)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: c019727746fa439ebed4a85d9cc0adac, type: 3}
+--- !u!1001 &9000001200
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2606844236779894227, guid: e1c46665be7de324d8b73ce080537505, type: 3}
+      propertyPath: m_Name
+      value: Poisonous Ruby (Start)
+      objectReference: {fileID: 0}
+    - target: {fileID: 3434042474382041093, guid: e1c46665be7de324d8b73ce080537505, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 6.9
+      objectReference: {fileID: 0}
+    - target: {fileID: 3434042474382041093, guid: e1c46665be7de324d8b73ce080537505, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 3434042474382041093, guid: e1c46665be7de324d8b73ce080537505, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -6.05
+      objectReference: {fileID: 0}
+    - target: {fileID: 3434042474382041093, guid: e1c46665be7de324d8b73ce080537505, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.45711298
+      objectReference: {fileID: 0}
+    - target: {fileID: 3434042474382041093, guid: e1c46665be7de324d8b73ce080537505, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.88940864
+      objectReference: {fileID: 0}
+    - target: {fileID: 7763808641500938970, guid: e1c46665be7de324d8b73ce080537505, type: 3}
+      propertyPath: alignToFloorOnStart
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7763808641500938970, guid: e1c46665be7de324d8b73ce080537505, type: 3}
+      propertyPath: poisonSmoke
+      value:
+      objectReference: {fileID: 265766274217486953, guid: d3015b7eea383f64d8b81f965cc466e7, type: 3}
+    - target: {fileID: 7763808641500938970, guid: e1c46665be7de324d8b73ce080537505, type: 3}
+      propertyPath: poisonSmokeMaterial
+      value:
+      objectReference: {fileID: 2100000, guid: cdf28ea53af2a315c7d4452bac0c2090, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: e1c46665be7de324d8b73ce080537505, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -3460,3 +3614,6 @@ SceneRoots:
   - {fileID: 801421583390}
   - {fileID: 151558097}
   - {fileID: 1049403337}
+  - {fileID: 9000001000}
+  - {fileID: 9000001100}
+  - {fileID: 9000001200}

@@ -9,8 +9,8 @@ namespace ToxicDepths
 
         internal void Accept(ShredderShop seller, ShredderOutputPickup product, Vector3 from)
         {
-            seller.CreditProductSale(product.ItemKind);
-            if (keeper != null) keeper.Eat(product, from);
+            if (keeper == null || !keeper.TryEat(seller, product, from))
+                seller.CreditProductSale(product.ItemKind);
         }
 
         private void OnCollisionEnter(Collision collision)
