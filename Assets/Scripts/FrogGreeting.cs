@@ -14,6 +14,14 @@ namespace ToxicDepths
         [SerializeField, FormerlySerializedAs("tipChoice")] private Button firstChoice;
         [SerializeField, FormerlySerializedAs("goodbyeChoice")] private Button secondChoice;
 
+        [SerializeField] private Transform animatedVisual;
+        private Vector3 restScale;
+        private Quaternion restRotation;
+        private Transform morsel;
+        private Vector3 biteStart;
+        private Vector3 morselScale;
+        private float biteTime = -1f;
+
         private RectTransform dialogue;
         private Vector3 headOffset;
         private float dialogueScale;
@@ -22,6 +30,11 @@ namespace ToxicDepths
 
         private void Awake()
         {
+            if (animatedVisual != null)
+            {
+                restScale = animatedVisual.localScale;
+                restRotation = animatedVisual.localRotation;
+            }
             if (speechBubble == null || firstChoice == null || secondChoice == null)
                 return;
 
@@ -52,6 +65,7 @@ namespace ToxicDepths
 
         private void LateUpdate()
         {
+            AnimateBite();
             if (dialogue == null || !dialogue.gameObject.activeSelf) return;
             if (viewer == null || !viewer.isActiveAndEnabled || player == null)
             {
@@ -90,6 +104,63 @@ namespace ToxicDepths
             dialogue.SetPositionAndRotation(viewer.ViewportToWorldPoint(anchor), viewer.transform.rotation);
         }
 
+        internal void Eat(ShredderOutputPickup product, Vector3 from)
+        {
+            if (!isActiveAndEnabled || animatedVisual == null) return;
+            biteTime = 0f;
+            var source = product.GetComponentInChildren<MeshFilter>(true);
+            if (source == null || !source.TryGetComponent(out MeshRenderer surface)) return;
+            if (morsel == null)
+            {
+                morsel = new GameObject("Happen", typeof(MeshFilter), typeof(MeshRenderer)).transform;
+                morsel.SetParent(transform, false);
+            }
+
+            morsel.GetComponent<MeshFilter>().sharedMesh = source.sharedMesh;
+            morsel.GetComponent<MeshRenderer>().sharedMaterials = surface.sharedMaterials;
+            biteStart = from;
+            morselScale = source.transform.lossyScale;
+            morsel.SetPositionAndRotation(from, source.transform.rotation);
+            morsel.localScale = morselScale;
+            morsel.gameObject.SetActive(true);
+        }
+
+        private void AnimateBite()
+        {
+            if (biteTime < 0f) return;
+            biteTime += Time.deltaTime;
+            const float catchTime = 0.32f;
+            float flight = Mathf.Clamp01(biteTime / catchTime);
+            if (morsel != null && morsel.gameObject.activeSelf)
+            {
+                Vector3 mouth = transform.TransformPoint(new Vector3(0f, 1.04f, 0.19f));
+                morsel.position = Vector3.Lerp(biteStart, mouth, flight) +
+                    Vector3.up * (0.28f * Mathf.Sin(Mathf.PI * flight));
+                morsel.localScale = morselScale * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.65f, 1f, flight)));
+                if (flight >= 1f) morsel.gameObject.SetActive(false);
+            }
+
+            float reach = Mathf.Sin(Mathf.PI * flight);
+            float chew = Mathf.Clamp01((biteTime - catchTime) / 0.62f);
+            float gulp = Mathf.Sin(chew * Mathf.PI * 3f) * (1f - chew);
+            animatedVisual.localScale = Vector3.Scale(restScale,
+                new Vector3(1f + 0.20f * gulp, 1f + 0.10f * reach - 0.13f * gulp, 1f + 0.15f * gulp));
+            animatedVisual.localRotation = restRotation * Quaternion.Euler(9f * reach - 6f * gulp, 0f, 0f);
+            if (chew >= 1f) ResetBite();
+        }
+
+        private void ResetBite()
+        {
+            if (biteTime < 0f) return;
+            biteTime = -1f;
+            if (animatedVisual != null)
+            {
+                animatedVisual.localScale = restScale;
+                animatedVisual.localRotation = restRotation;
+            }
+            if (morsel != null) morsel.gameObject.SetActive(false);
+        }
+
         private void OpenShop()
         {
             if (player == null || !player.TryGetComponent(out ShredderShop shop)) return;
@@ -106,6 +177,10 @@ namespace ToxicDepths
             player = null;
         }
 
-        private void OnDisable() => Close();
+        private void OnDisable()
+        {
+            ResetBite();
+            Close();
+        }
     }
 }

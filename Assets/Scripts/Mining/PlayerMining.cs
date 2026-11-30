@@ -6,12 +6,28 @@ using UnityEngine.Serialization;
 
 namespace ToxicDepths.Mining
 {
+    [System.Serializable]
+    internal sealed class PickaxeTier
+    {
+        public string name;
+        public Mesh mesh;
+        public Material material;
+        public Sprite icon;
+
+        internal void ApplyTo(MeshFilter model)
+        {
+            model.sharedMesh = mesh;
+            model.GetComponent<MeshRenderer>().sharedMaterial = material;
+        }
+    }
+
     [AddComponentMenu("Toxic Depths/Mining/Player Mining")]
     [RequireComponent(typeof(PlayerVitals), typeof(PlayerMovement))]
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(100)]
     public sealed class PlayerMining : MonoBehaviour
     {
+        internal const float SpeedPerTier = 0.2f;
         private const int PickaxeSlot = 5;
         private const string ShopCounterLayer = "Shop Counter";
 
@@ -25,6 +41,8 @@ namespace ToxicDepths.Mining
         [SerializeField] private Sprite fallbackOreIcon;
         [SerializeField] private Sprite pickaxeIcon;
         [SerializeField] private GameObject droppedPickaxePrefab;
+
+        [SerializeField] private PickaxeTier[] pickaxeUpgrades = System.Array.Empty<PickaxeTier>();
 
         [Header("Abbauen")]
         [SerializeField, Min(0.1f)] private float reach = 3f;
@@ -77,6 +95,15 @@ namespace ToxicDepths.Mining
         private bool hasPickaxe = true;
         private int interactionFrame = -1;
 
+        private int pickaxeTier;
+        private MeshFilter heldModel;
+        private PickaxeTier standardPickaxe;
+        internal PickaxeTier CurrentPickaxe => pickaxeTier == 0 ? null : pickaxeUpgrades[pickaxeTier - 1];
+        internal PickaxeTier NextPickaxe => pickaxeTier < pickaxeUpgrades.Length ? pickaxeUpgrades[pickaxeTier] : null;
+        internal string PickaxeName => CurrentPickaxe?.name ?? "Standard";
+        internal float SwingRate => 1f + pickaxeTier * SpeedPerTier;
+        internal float SwingDuration => swingDuration / SwingRate;
+        internal int HitDamage => damagePerHit + pickaxeTier;
         public bool IsSwinging { get; private set; }
         public bool IsCarryingOre => heldOre != null;
         public bool HasPickaxe => hasPickaxe;
@@ -88,7 +115,7 @@ namespace ToxicDepths.Mining
         internal float GetThrowSpeed(float charge) => Mathf.Lerp(tapThrowSpeed, chargedThrowSpeed, Mathf.Clamp01(charge));
         internal bool ShouldShowPickaxe => hasPickaxe && !IsCarryingOre &&
             (hotbar == null || hotbar.SelectedIndex == PickaxeSlot);
-        public float SwingProgress => IsSwinging ? Mathf.Clamp01(swingElapsed / swingDuration) : 0f;
+        public float SwingProgress => IsSwinging ? Mathf.Clamp01(swingElapsed / SwingDuration) : 0f;
         private bool CanInteract => isActiveAndEnabled && movement != null && movement.CanUseTools &&
             playerCamera != null;
         private float ImpactTime => crosshair != null ? crosshair.ImpactTime : impactTime;
@@ -96,6 +123,22 @@ namespace ToxicDepths.Mining
 
         private void Awake()
         {
+            if (heldPickaxe != null && droppedPickaxePrefab != null)
+            {
+                var baseModel = droppedPickaxePrefab.GetComponentInChildren<MeshFilter>(true);
+                foreach (var model in heldPickaxe.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (baseModel == null || model.sharedMesh != baseModel.sharedMesh) continue;
+                    heldModel = model;
+                    standardPickaxe = new PickaxeTier
+                    {
+                        name = "Standard", mesh = model.sharedMesh, material = model.GetComponent<MeshRenderer>().sharedMaterial,
+                        icon = pickaxeIcon
+                    };
+                    break;
+                }
+            }
+            if (standardPickaxe == null) standardPickaxe = new PickaxeTier { icon = pickaxeIcon };
             vitals = GetComponent<PlayerVitals>();
             movement = GetComponent<PlayerMovement>();
             TryGetComponent(out shop);
@@ -227,11 +270,11 @@ namespace ToxicDepths.Mining
             var deposit = GetDeposit(hit.collider);
             if (deposit != null)
             {
-                deposit.ApplyHit(damagePerHit);
+                deposit.ApplyHit(HitDamage);
                 return;
             }
             var machine = Shredder.Find(hit.collider);
-            if (machine != null) machine.ApplyPickaxeHit(damagePerHit);
+            if (machine != null) machine.ApplyPickaxeHit(HitDamage);
         }
 
         internal bool TryAim(out RaycastHit hit) => TryAimOnLayers(hitLayers, out hit);
@@ -319,7 +362,7 @@ namespace ToxicDepths.Mining
 
         private bool TryPickUp(OreChunk chunk)
         {
-            if (IsCarryingOre || !chunk.TryPickUp(shop)) return false;
+            if (IsCarryingOre || !chunk.TryPickUp()) return false;
             ClearPickupOutlines();
             heldOre = chunk;
             MarkInteractionUsed();
@@ -339,13 +382,7 @@ namespace ToxicDepths.Mining
             var shredder = TryAim(out RaycastHit hit) ? Shredder.Find(hit.collider) : null;
             bool fed = charge < 0.15f && shredder != null && shredder.CanAcceptOre &&
                 heldOre.TryThrowInto(cameraTransform.position, shredder.transform.position);
-            if (!fed && !TryThrowNormally(cameraTransform, charge))
-            {
-                // Up against the counter, the carried chunk can already overlap the buyer.
-                if (hit.collider == null || hit.distance > carryGrip.localPosition.z + heldOre.Size.z * 0.5f ||
-                    !hit.collider.TryGetComponent(out OreBuyer buyer) || !buyer.isActiveAndEnabled ||
-                    !heldOre.TryHandOver()) return false;
-            }
+            if (!fed && !TryThrowNormally(cameraTransform, charge)) return false;
 
             heldOre = null;
             if (hotbar != null) hotbar.SetCarriedItem(null, false);
@@ -359,27 +396,43 @@ namespace ToxicDepths.Mining
             var box = droppedPickaxePrefab.GetComponent<BoxCollider>();
             if (box == null || !ItemDropPhysics.TryGetPose(playerCamera, new Bounds(box.center, box.size), out Pose pose)) return false;
             var item = Instantiate(droppedPickaxePrefab, pose.position, pose.rotation);
+            item.GetComponent<PickaxePickup>().SetTier(pickaxeTier, CurrentPickaxe);
             ItemDropPhysics.Launch(item.GetComponent<Rigidbody>(), playerCamera, GetThrowSpeed(charge), charge);
             hasPickaxe = false;
             holdToMine = false;
             CancelSwing();
-            if (hotbar != null) hotbar.SetSlot(PickaxeSlot, pickaxeIcon, 0);
+            if (hotbar != null) hotbar.SetSlot(PickaxeSlot, CurrentPickaxe?.icon ?? pickaxeIcon, 0);
             UpdatePickaxeVisibility();
             return true;
         }
 
-        internal bool GivePickaxe()
+        internal bool GivePickaxe(int tier)
         {
-            if (hasPickaxe || IsCarryingOre) return false;
+            if (hasPickaxe || IsCarryingOre || tier < 0 || tier > pickaxeUpgrades.Length) return false;
             hasPickaxe = true;
             MarkInteractionUsed();
+            EquipPickaxe(tier);
+            return true;
+        }
+
+        internal bool TryUpgradePickaxe()
+        {
+            if (!hasPickaxe || NextPickaxe == null || heldModel == null) return false;
+            EquipPickaxe(pickaxeTier + 1);
+            return true;
+        }
+
+        private void EquipPickaxe(int tier)
+        {
+            pickaxeTier = tier;
+            var variant = CurrentPickaxe ?? standardPickaxe;
+            if (heldModel != null) variant.ApplyTo(heldModel);
             if (hotbar != null)
             {
-                hotbar.SetSlot(PickaxeSlot, pickaxeIcon, 1);
+                hotbar.SetSlot(PickaxeSlot, variant.icon, 1);
                 hotbar.SelectSlot(PickaxeSlot);
             }
             UpdatePickaxeVisibility();
-            return true;
         }
 
         private bool TryThrowNormally(Transform cameraTransform, float charge)

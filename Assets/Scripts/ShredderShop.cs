@@ -10,31 +10,35 @@ namespace ToxicDepths
     [DefaultExecutionOrder(120)]
     public sealed class ShredderShop : MonoBehaviour
     {
+        internal enum Upgrade { Motor, Pickaxe }
+        internal const int MotorPrice = 15;
+        internal const int PickaxePrice = 10;
+        internal const int EmeraldSalePrice = 5;
+        internal const int StoneSalePrice = 1;
+        internal const int RubySalePrice = 8;
         private const int EmeraldSlot = 3;
         private const int StoneSlot = 4;
-        private static readonly Color Panel = new Color(0.035f, 0.055f, 0.065f, 0.96f);
-        private static readonly Color Accent = new Color(0.40f, 0.94f, 0.66f);
+        private const int RubySlot = 6;
 
         [SerializeField, Min(0)] private int startingEmeralds = 6;
-        [SerializeField, Min(1)] private int oreSalePrice = 1;
         [SerializeField] private Sprite emeraldIcon;
         [SerializeField] private Sprite stoneIcon;
+        [SerializeField] private Sprite rubyIcon;
 
         private PlayerMovement movement;
         private PlayerMining mining;
         private ShredderPlacement placement;
         private Rigidbody emeraldOutput;
         private Rigidbody stoneOutput;
+        private Rigidbody rubyOutput;
         private bool isOpen;
         private int emeralds;
         private int stones;
+        private int rubies;
         private CurrencyCount currencyCount;
         private int saleBalance;
         private float saleMessageUntil;
-        private string purchaseMessage;
-        private GUIStyle heading;
-        private GUIStyle line;
-        private GUIStyle hint;
+        private MarketView market;
 
         internal Rigidbody SelectedOutput
         {
@@ -46,6 +50,7 @@ namespace ToxicDepths
                 return hotbar.SelectedIndex switch
                 {
                     EmeraldSlot when emeralds > 0 => emeraldOutput,
+                    RubySlot when rubies > 0 => rubyOutput,
                     StoneSlot when stones > 0 => stoneOutput,
                     _ => null
                 };
@@ -65,9 +70,11 @@ namespace ToxicDepths
             if (shredder != null)
             {
                 emeraldOutput = shredder.GetOutputPrefab(ShredderOutputPickup.Kind.Emerald);
+                rubyOutput = shredder.GetOutputPrefab(ShredderOutputPickup.Kind.Ruby);
                 stoneOutput = shredder.GetOutputPrefab(ShredderOutputPickup.Kind.Stone);
             }
 
+            market = new MarketView(transform, TryBuy, () => SetOpen(false));
             currencyCount = FindAnyObjectByType<CurrencyCount>();
             emeralds = startingEmeralds;
             stones = 0;
@@ -76,13 +83,24 @@ namespace ToxicDepths
 
         private void Update()
         {
+            if (saleMessageUntil > 0f)
+            {
+                float remaining = saleMessageUntil - Time.unscaledTime;
+                if (remaining <= 0f || movement.IsInConversation || isOpen)
+                {
+                    market.HideReceipt();
+                    saleMessageUntil = 0f;
+                }
+                else market.FadeReceipt(remaining);
+            }
+
             Keyboard keyboard = Keyboard.current;
             if (isOpen)
             {
                 if (keyboard == null) return;
                 if (keyboard.bKey.wasPressedThisFrame || keyboard.escapeKey.wasPressedThisFrame) SetOpen(false);
-                else if (keyboard.digit2Key.wasPressedThisFrame) TryBuy(1);
-                else if (keyboard.digit3Key.wasPressedThisFrame) TryBuy(2);
+                else if (keyboard.digit2Key.wasPressedThisFrame) TryBuy(Upgrade.Motor);
+                else if (keyboard.digit3Key.wasPressedThisFrame) TryBuy(Upgrade.Pickaxe);
                 return;
             }
 
@@ -109,6 +127,7 @@ namespace ToxicDepths
             if (pickup == null || mining.IsCarryingOre || !pickup.TryCollect()) return false;
             mining.MarkInteractionUsed();
             if (pickup.ItemKind == ShredderOutputPickup.Kind.Emerald) emeralds++;
+            else if (pickup.ItemKind == ShredderOutputPickup.Kind.Ruby) rubies++;
             else stones++;
             RefreshOutputSlots();
             return true;
@@ -118,44 +137,91 @@ namespace ToxicDepths
         {
             var output = SelectedOutput;
             var camera = mining.ViewCamera;
-            if (output == null || camera == null || !output.TryGetComponent(out BoxCollider box) ||
-                !ItemDropPhysics.TryGetPose(camera, new Bounds(box.center, box.size), out Pose pose)) return false;
+            if (output == null || camera == null || !output.TryGetComponent(out BoxCollider box)) return false;
 
-            var item = Instantiate(output, pose.position, pose.rotation);
-            ItemDropPhysics.Launch(item, camera, speed, charge);
+            if (ItemDropPhysics.TryGetPose(camera, new Bounds(box.center, box.size), out Pose pose))
+            {
+                var item = Instantiate(output, pose.position, pose.rotation);
+                item.GetComponent<ShredderOutputPickup>().ThrownBy = this;
+                ItemDropPhysics.Launch(item, camera, speed, charge);
+            }
+            else
+            {
+                // At arm's length the counter can occupy the normal release position.
+                if (!mining.TryAim(out var hit) || hit.distance > 0.9f + box.size.z * 0.5f ||
+                    !hit.collider.TryGetComponent(out OreBuyer buyer) || !buyer.isActiveAndEnabled) return false;
+                buyer.Accept(this, output.GetComponent<ShredderOutputPickup>(), hit.point);
+            }
+
             if (placement.Hotbar.SelectedIndex == EmeraldSlot) emeralds--;
+            else if (placement.Hotbar.SelectedIndex == RubySlot) rubies--;
             else stones--;
             RefreshOutputSlots();
             return true;
         }
 
-        internal void CreditOreSale()
+        internal void CreditProductSale(ShredderOutputPickup.Kind kind)
         {
-            saleBalance += oreSalePrice;
+            int price = kind switch
+            {
+                ShredderOutputPickup.Kind.Emerald => EmeraldSalePrice,
+                ShredderOutputPickup.Kind.Ruby => RubySalePrice,
+                _ => StoneSalePrice
+            };
+            saleBalance += price;
             if (currencyCount != null) currencyCount.SetAmount(saleBalance);
-            saleMessageUntil = Time.unscaledTime + 3f;
+            RefreshOffers();
+            if (!movement.IsInConversation && !isOpen)
+            {
+                market.ShowReceipt(kind, price);
+                saleMessageUntil = Time.unscaledTime + 3f;
+            }
         }
 
         internal void SetOpen(bool open)
         {
             isOpen = open;
-            purchaseMessage = null;
+            RefreshOffers();
+            market?.SetOpen(open);
             movement.SetShopOpen(open);
         }
 
-        private void TryBuy(int model)
+        private void RefreshOffers(string feedback = null)
         {
-            var item = Shredder.Models[model];
-            if (emeralds < item.Price)
+            market?.UpdateShop(saleBalance, placement.HasUpgradedMotor, placement.HasShredderInInventory, mining, feedback);
+        }
+
+        private void TryBuy(Upgrade upgrade)
+        {
+            if (!isOpen) return;
+            bool motor = upgrade == Upgrade.Motor;
+            if (motor ? placement.HasUpgradedMotor : mining.NextPickaxe == null) return;
+
+            if (motor && !placement.HasShredderInInventory)
             {
-                purchaseMessage = "Dafür brauchst du mehr Smaragde.";
+                RefreshOffers("Bring einen Schredder im Inventar mit.");
                 return;
             }
-            if (!placement.GiveShredder(model)) return;
 
-            emeralds -= item.Price;
-            RefreshOutputSlots();
-            purchaseMessage = $"Gekauft · {item.Name} liegt in Slot {model + 1}.";
+            if (!motor && !mining.HasPickaxe)
+            {
+                RefreshOffers("Bring deine Spitzhacke zum Aufrüsten mit.");
+                return;
+            }
+
+            int price = motor ? MotorPrice : PickaxePrice;
+            if (saleBalance < price)
+            {
+                int missing = price - saleBalance;
+                RefreshOffers(missing == 1 ? "Dir fehlt noch eine Münze." : $"Dir fehlen noch {missing} Münzen.");
+                return;
+            }
+
+            if (motor) placement.UpgradeMotor();
+            else if (!mining.TryUpgradePickaxe()) return;
+            saleBalance -= price;
+            if (currencyCount != null) currencyCount.SetAmount(saleBalance);
+            RefreshOffers(motor ? "Der neue Motor läuft!" : $"Deine neue Spitzhacke: {mining.PickaxeName}.");
         }
 
         private void RefreshOutputSlots()
@@ -164,69 +230,16 @@ namespace ToxicDepths
             if (hotbar == null) return;
             hotbar.SetSlot(EmeraldSlot, emeraldIcon, emeralds);
             hotbar.SetSlot(StoneSlot, stoneIcon, stones);
+            hotbar.SetSlot(RubySlot, rubyIcon, rubies);
         }
 
-        private void OnGUI()
-        {
-            if (Event.current.type != EventType.Repaint) return;
-            bool showSale = Time.unscaledTime < saleMessageUntil && !movement.IsInConversation;
-            if (!isOpen && !showSale) return;
-
-            if (heading == null)
-            {
-                heading = new GUIStyle(GUI.skin.label) { fontSize = 19, fontStyle = FontStyle.Bold };
-                line = new GUIStyle(GUI.skin.label) { fontSize = 16 };
-                hint = new GUIStyle(GUI.skin.label) { fontSize = 13 };
-                heading.normal.textColor = Accent;
-                line.normal.textColor = Color.white;
-                hint.normal.textColor = new Color(0.75f, 0.82f, 0.84f);
-            }
-
-            if (isOpen) DrawShop();
-            else
-            {
-                var receipt = new Rect((Screen.width - 280f) * 0.5f, 24f, 280f, 32f);
-                DrawRect(receipt, Panel);
-                GUI.Label(new Rect(receipt.x + 10f, receipt.y + 3f, 260f, 26f),
-                    $"Erz verkauft · +{oreSalePrice}   Guthaben {saleBalance}", line);
-            }
-        }
-
-        private void DrawShop()
-        {
-            var panel = new Rect((Screen.width - 440f) * 0.5f, (Screen.height - 260f) * 0.5f, 440f, 260f);
-            DrawRect(panel, Panel);
-            DrawRect(new Rect(panel.x, panel.y, panel.width, 3f), Accent);
-            GUI.Label(new Rect(panel.x + 18f, panel.y + 15f, 404f, 28f), "Zerschredderer-Shop", heading);
-            GUI.Label(new Rect(panel.x + 18f, panel.y + 44f, 404f, 25f), $"Smaragde   {emeralds}      Guthaben   {saleBalance}", line);
-
-            for (int i = 1; i < Shredder.Models.Count; i++)
-            {
-                var item = Shredder.Models[i];
-                float y = panel.y + 80f + (i - 1) * 51f;
-                DrawRect(new Rect(panel.x + 18f, y, 404f, 43f), new Color(0.09f, 0.14f, 0.15f));
-                GUI.Label(new Rect(panel.x + 28f, y + 7f, 382f, 29f),
-                    $"[{i + 1}]  {item.Name}     {1f / item.DurationMultiplier:0.#}x Tempo     {item.Price} Smaragde", line);
-            }
-
-            if (!string.IsNullOrEmpty(purchaseMessage))
-                GUI.Label(new Rect(panel.x + 18f, panel.y + 181f, 404f, 26f), purchaseMessage, line);
-            GUI.Label(new Rect(panel.x + 18f, panel.y + 212f, 404f, 22f),
-                "Smaragde mit E aufheben. Kaufen mit 2 oder 3.", hint);
-            GUI.Label(new Rect(panel.x + 18f, panel.y + 231f, 404f, 22f), "B oder Esc schließt den Shop.", hint);
-        }
-
-        private static void DrawRect(Rect rect, Color color)
-        {
-            Color previous = GUI.color;
-            GUI.color = color;
-            GUI.DrawTexture(rect, Texture2D.whiteTexture);
-            GUI.color = previous;
-        }
+        private void OnDestroy() => market?.Dispose();
 
         private void OnDisable()
         {
             if (isOpen) SetOpen(false);
+            market?.HideReceipt();
+            saleMessageUntil = 0f;
         }
     }
 }

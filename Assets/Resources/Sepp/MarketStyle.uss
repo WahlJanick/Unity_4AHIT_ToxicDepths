@@ -1,0 +1,35 @@
+Label { margin: 0; padding: 0; color: #f4efde; }
+Button { margin: 0; border-width: 0; -unity-font-style: bold; }
+.shade { position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgba(12, 19, 17, 0.67); }
+.ledger { width: 568px; max-width: 95%; padding: 21px 24px 16px 24px; background-color: #192923; border-radius: 14px; border-width: 1px; border-color: #69715b; border-top-color: #eac579; border-top-width: 3px; }
+.masthead, .balances, .currency, .offers, .product, .payment, .buy, .receipt { flex-direction: row; align-items: center; }
+.masthead, .buy { justify-content: space-between; }
+.kicker { color: #edc47f; -unity-font-style: bold; font-size: 12px; letter-spacing: 2px; }
+.title { -unity-font-style: bold; font-size: 35px; margin: 2px 0 0 0; }
+.close { font-size: 14px; color: #d8e4d6; padding: 7px 10px; border-radius: 6px; background-color: #32483d; }
+.close:hover, .close:focus { background-color: #466450; }
+.balances { padding: 12px 0; border-bottom-width: 1px; border-bottom-color: #435449; }
+.currency { margin-right: 20px; }
+.currency Label { font-size: 15px; color: #dedfce; }
+.icon { width: 20px; height: 20px; margin-right: 6px; -unity-background-scale-mode: scale-to-fit; }
+.coin-icon { background-image: url("../../Textures/UI/Coin.png"); }
+.section { margin: 14px 0 9px 0; font-size: 19px; -unity-font-style: bold; }
+.offer { flex-grow: 1; flex-basis: 0; padding: 10px; background-color: #283c32; border-radius: 9px; }
+.left { margin-right: 10px; }
+.product { margin-bottom: 10px; }
+.machine { width: 54px; height: 56px; margin-right: 8px; background-image: url("../../Assets/shredder/Shredder_Icon.png"); -unity-background-scale-mode: scale-to-fit; }
+.pickaxe { background-image: url("../../Assets/pickaxes/standard_pickaxe/Pickaxe_Standard_Icon.png"); }
+.model { font-size: 20px; -unity-font-style: bold; }
+.speed { font-size: 13px; color: #c0d0bc; }
+.buy { height: 35px; padding: 0 10px; background-color: #e9c886; border-radius: 5px; }
+.buy Label { color: #243327; font-size: 15px; -unity-font-style: bold; }
+.buy:hover, .buy:focus { background-color: #f7dd9d; }
+.buy:disabled { background-color: #9bad96; }
+.buy:active { background-color: #cfac66; }
+.key { padding: 0 5px; border-radius: 3px; border-width: 1px; border-color: #9c8557; }
+.footnote { font-size: 14px; color: #d4d7c4; white-space: normal; margin-top: 13px; }
+.receipt { position: absolute; top: 7%; align-self: center; background-color: #20352c; padding: 9px 14px; border-radius: 8px; border-left-width: 3px; border-left-color: #e9c886; }
+.receipt-body { margin-right: 18px; }
+.reply { font-size: 16px; margin-top: 2px; }
+.payment { padding-left: 10px; border-left-width: 1px; border-left-color: #526450; }
+.payment Label { font-size: 19px; -unity-font-style: bold; color: #f2d58e; }

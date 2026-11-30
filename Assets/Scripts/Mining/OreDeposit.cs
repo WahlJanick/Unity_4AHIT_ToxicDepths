@@ -16,6 +16,8 @@ namespace ToxicDepths.Mining
         [Tooltip("Dauer pro Erzstueck im Standard-Shredder. Schnellere Modelle reduzieren diese Zeit.")]
         [SerializeField, Min(0.1f)] private float shredderSeconds = 6f;
 
+        [SerializeField] private ShredderOutputPickup.Kind outputKind;
+
         [Header("Trageansicht")]
         [SerializeField] private bool overrideHeldMeshPose;
         [SerializeField] private float heldMeshHeight;
@@ -26,6 +28,7 @@ namespace ToxicDepths.Mining
         private Quaternion restRotation;
 
         public string OreName => oreName;
+        internal ShredderOutputPickup.Kind OutputKind => outputKind;
         public Sprite HotbarIcon => hotbarIcon;
         public float ShredderSeconds => Mathf.Max(0.1f, shredderSeconds);
         public int RemainingHits => Mathf.Max(0, hitsToBreak - hitsTaken);

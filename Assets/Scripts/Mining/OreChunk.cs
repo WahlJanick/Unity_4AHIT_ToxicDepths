@@ -19,10 +19,10 @@ namespace ToxicDepths.Mining
         private Vector3 pickupPosition;
         private Quaternion pickupRotation;
         private bool wasThrown;
-        private ShredderShop seller;
 
         public bool IsHeld { get; private set; }
         public float ShredderSeconds { get; private set; } = 6f;
+        internal ShredderOutputPickup.Kind OutputKind { get; private set; }
         public Sprite HotbarIcon { get; private set; }
         public Vector3 Size => hitbox.size;
 
@@ -66,6 +66,7 @@ namespace ToxicDepths.Mining
 
             var chunk = root.AddComponent<OreChunk>();
             chunk.ShredderSeconds = deposit.ShredderSeconds;
+            chunk.OutputKind = deposit.OutputKind;
             chunk.HotbarIcon = deposit.HotbarIcon;
             chunk.visuals = root.GetComponentsInChildren<MeshRenderer>();
             chunk.ConfigureHeldVisualPose(deposit);
@@ -78,11 +79,10 @@ namespace ToxicDepths.Mining
             chunk.body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         }
 
-        internal bool TryPickUp(ShredderShop playerShop)
+        internal bool TryPickUp()
         {
             if (!isActiveAndEnabled || IsHeld) return false;
 
-            seller = playerShop;
             pickupPosition = transform.position;
             pickupRotation = transform.rotation;
             IsHeld = true;
@@ -230,31 +230,13 @@ namespace ToxicDepths.Mining
             return true;
         }
 
-        internal void SellIfThrown()
-        {
-            if (seller != null && TryConsumeThrown()) seller.CreditOreSale();
-        }
-
-        internal bool TryHandOver()
-        {
-            if (!isActiveAndEnabled || !IsHeld || seller == null) return false;
-            Consume();
-            seller.CreditOreSale();
-            return true;
-        }
-
         internal bool TryConsumeThrown()
         {
             if (!isActiveAndEnabled || IsHeld || !wasThrown) return false;
 
-            Consume();
-            return true;
-        }
-
-        private void Consume()
-        {
             gameObject.SetActive(false);
             Destroy(gameObject);
+            return true;
         }
 
         internal void ReturnToPickupSpot()
@@ -266,6 +248,8 @@ namespace ToxicDepths.Mining
         {
             SetHeldModelVisible(true);
             IsHeld = false;
+            // Keep the carried Transform and the physics pose in sync on the release frame.
+            transform.SetPositionAndRotation(position, rotation);
             body.position = position;
             body.rotation = rotation;
             hitbox.enabled = true;

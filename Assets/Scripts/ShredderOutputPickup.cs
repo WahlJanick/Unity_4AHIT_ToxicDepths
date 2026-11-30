@@ -5,10 +5,17 @@ namespace ToxicDepths
     [DisallowMultipleComponent]
     public sealed class ShredderOutputPickup : MonoBehaviour
     {
-        public enum Kind { Emerald, Stone }
+        public enum Kind { Emerald, Stone, Ruby }
 
         [SerializeField] private Kind itemKind;
         internal Kind ItemKind => itemKind;
+
+        internal ShredderShop ThrownBy { private get; set; }
+
+        internal void SellIfThrown(OreBuyer buyer)
+        {
+            if (ThrownBy != null && TryCollect()) buyer.Accept(ThrownBy, this, transform.position);
+        }
 
         internal bool TryCollect()
         {
