@@ -46,7 +46,7 @@ Getragenes Erz wird im ausgewählten Hotbar-Slot angezeigt und sperrt bis zum Ab
 | Eingabe | Aktion |
 | --- | --- |
 | E auf einem Item | Erz, Materialien, Spitzhacke oder einen abgebauten/abgeworfenen Shredder aufheben |
-| Linke Maustaste mit Spitzhacke auf einem Shredder | Shredder mit drei Treffern abbauen |
+| Linke Maustaste mit Spitzhacke auf einem Shredder | Shredder mit der Standard-Spitzhacke in drei Treffern abbauen |
 | Shredder auswählen | Rot/grüne Platzierungsvorschau sofort anzeigen |
 | E / kurz Q mit ausgewähltem Shredder | Vorschau um 45° nach rechts / links drehen |
 | Rechte Maustaste | Shredder an einer gültigen Position abstellen |
@@ -61,9 +61,9 @@ Die Dauer eines Shredder-Zyklus wird am jeweiligen `OreDeposit` im Inspector unt
 
 ## Geldanzeige (CurrencyCount)
 
-`Assets/Prefabs/UI/CurrencyCount.prefab` ist in der Spielszene `SampleScene` eingebaut und zeigt rechts oben den Geldstand (anfangs 0 Credits). Hintergrund, Rahmen und Schrift passen zur Hotbar. Einnahmen und Ausgaben werden kurz darunter grün bzw. rot angezeigt.
+`Assets/Prefabs/UI/CurrencyCount.prefab` ist in der Spielszene `SampleScene` eingebaut und zeigt rechts oben den Geldstand (anfangs 0 Münzen). Hintergrund, Rahmen und Schrift passen zur Hotbar. Einnahmen und Ausgaben werden kurz darunter grün bzw. rot angezeigt.
 
-Das spätere Geldsystem kann die Anzeige über `ToxicDepths.UI.CurrencyCount.SetAmount(neuerGeldstand)` aktualisieren. Zum Laden eines Spielstands ohne Änderungsanzeige: `SetAmount(geladenerGeldstand, showChange: false)`. Die Komponente stellt nur den Wert dar; Smaragde, Inventar und Shop bleiben davon unabhängig.
+Sepp zahlt pro verkauftem Stein 1 Münze und pro Smaragd 5 Münzen. In seinem Shop kostet der Schreddermotor 15 Münzen und halbiert die Verarbeitungszeit. Die Spitzhacke lässt sich für jeweils 10 Münzen von Standard über Kupfer, Eisen und Gold bis Smaragd aufrüsten. Jede Stufe erhöht den Trefferschaden um 1 und das Schlagtempo um 20 % des Grundtempos. Der Schreddermotor ist einmal pro Spielrunde kaufbar.
 
 Das bereitgestellte Münzsymbol liegt als transparentes Sprite unter `Assets/Textures/UI/Coin.png`; die SVG-Vorlage ist unter `SourceAssets/UI/coin-svgrepo-com.svg` archiviert und aus dem Hauptordner entfernt.
 

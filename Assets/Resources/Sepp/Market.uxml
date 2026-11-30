@@ -1,0 +1,48 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="MarketStyle.uss" />
+    <ui:VisualElement name="shade" class="shade">
+        <ui:VisualElement class="ledger">
+            <ui:VisualElement class="masthead">
+                <ui:VisualElement>
+                    <ui:Label text="SEPP  /  HÄNDLER" class="kicker" />
+                    <ui:Label text="Am Marktstand" class="title" />
+                </ui:VisualElement>
+                <ui:Button name="close" text="Schließen   ×" class="close" />
+            </ui:VisualElement>
+            <ui:VisualElement class="balances">
+                <ui:VisualElement class="currency"><ui:VisualElement class="coin-icon icon" /><ui:Label name="coins" /></ui:VisualElement>
+                <ui:Label name="goalProgress" class="goal-progress" />
+            </ui:VisualElement>
+            <ui:Label text="Werkzeug-Upgrades" class="section" />
+            <ui:VisualElement class="offers">
+                <ui:VisualElement class="offer left">
+                    <ui:VisualElement class="product"><ui:VisualElement class="machine" /><ui:VisualElement><ui:Label text="Schreddermotor" class="model" /><ui:Label text="Halbe Verarbeitungszeit" class="speed" /></ui:VisualElement></ui:VisualElement>
+                    <ui:Button name="buyMotor" class="buy"><ui:Label name="motorPrice" /><ui:Label text="2" class="key" /></ui:Button>
+                </ui:VisualElement>
+                <ui:VisualElement class="offer">
+                    <ui:VisualElement class="product"><ui:VisualElement name="pickaxeImage" class="machine pickaxe" /><ui:VisualElement><ui:Label text="Spitzhacke" class="speed" /><ui:Label name="pickaxeName" class="model" /><ui:Label name="pickaxeStats" class="speed" /></ui:VisualElement></ui:VisualElement>
+                    <ui:Button name="buyPickaxe" class="buy"><ui:Label name="pickaxePrice" /><ui:Label text="3" class="key" /></ui:Button>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label name="message" class="footnote" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="receipt" class="receipt">
+        <ui:VisualElement class="receipt-body"><ui:Label text="SEPP" class="kicker" /><ui:Label name="reply" class="reply" /></ui:VisualElement>
+        <ui:VisualElement class="payment"><ui:VisualElement class="coin-icon icon" /><ui:Label name="income" /></ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="winScreen" class="shade win-screen">
+        <ui:VisualElement class="ledger win-card">
+            <ui:Label text="TOXIC DEPTHS" class="kicker" />
+            <ui:Label text="Demo geschafft!" class="title win-title" />
+            <ui:VisualElement class="win-earnings">
+                <ui:VisualElement class="coin-icon icon" />
+                <ui:Label name="winTotal" />
+            </ui:VisualElement>
+            <ui:VisualElement class="win-actions">
+                <ui:Button name="restartRound" text="Nochmal spielen" class="win-restart" />
+                <ui:Button name="mainMenu" text="Hauptmenü" class="win-menu" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

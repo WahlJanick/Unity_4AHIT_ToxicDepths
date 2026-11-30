@@ -34,7 +34,7 @@ namespace ToxicDepths.UI
                 return;
             }
 
-            bool canPickUp = playerMining.CanPickUpTarget(hit.collider);
+            bool canPickUp = ShouldShowPickupPrompt(hit.collider);
             SetVisible(pickupPrompt, canPickUp && PositionPrompt(hit.collider.bounds.center));
 
             var machine = Shredder.Find(hit.collider);
@@ -42,6 +42,12 @@ namespace ToxicDepths.UI
             SetVisible(shredderProgress, processing);
             if (processing && progressFill != null)
                 progressFill.anchorMax = new Vector2(machine.Progress, 1f);
+        }
+
+        private bool ShouldShowPickupPrompt(Collider target)
+        {
+            var body = target.attachedRigidbody;
+            return (body == null || body.isKinematic || body.IsSleeping()) && playerMining.CanPickUpTarget(target);
         }
 
         private bool PositionPrompt(Vector3 worldPosition)
