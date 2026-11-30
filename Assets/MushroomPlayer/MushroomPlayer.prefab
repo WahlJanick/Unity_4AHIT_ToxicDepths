@@ -50,7 +50,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 6ef8fe8cbb0700e47bc3ed7c654dfeb2, type: 3}
       propertyPath: m_Name
-      value: Pilzling
+      value: MushroomPlayer
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

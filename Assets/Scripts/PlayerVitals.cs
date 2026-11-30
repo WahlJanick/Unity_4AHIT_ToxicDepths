@@ -9,32 +9,35 @@ namespace ToxicDepths
     [DisallowMultipleComponent]
     public sealed class PlayerVitals : MonoBehaviour
     {
+        private const float LowEnergyThreshold = 0.30f;
+        private const float MaxEnergyVignetteIntensity = 0.8f;
+
         [Header("Stamina")]
         [SerializeField, Min(0.01f)] private float maxStamina = 100f;
         [SerializeField, Min(0f)] private float sprintDrainPerSecond = 20f;
         [SerializeField, Min(0f)] private float staminaRegenerationPerSecond = 30f;
         [SerializeField, Min(0f)] private float staminaRegenerationDelay = 0.8f;
-        [Tooltip("Nach Erschoepfung erst ab diesem Anteil der aktuellen Maximalstamina wieder sprinten.")]
+        [Tooltip("After exhaustion, sprinting resumes at this fraction of the current maximum stamina.")]
         [SerializeField, Range(0.01f, 1f)] private float sprintRecoveryFraction = 0.2f;
 
-        [Header("Energie")]
+        [Header("Energy")]
         [SerializeField, Min(0.01f)] private float maxEnergy = 100f;
-        [Tooltip("Energieverlust pro verbrauchtem Staminapunkt. Keine natuerliche Energieregeneration.")]
+        [Tooltip("Energy lost per stamina point spent. Energy does not regenerate on its own.")]
         [SerializeField, Min(0f)] private float energyPerStamina = 0.05f;
-        [Tooltip("Verbleibende Maximalstamina bei leerer Energie; dazwischen linear skaliert.")]
+        [Tooltip("Remaining maximum stamina at zero energy. The limit scales linearly with energy.")]
         [SerializeField, Range(0.01f, 1f)] private float minimumStaminaFraction = 0.7f;
 
-        [Header("Vergiftung")]
+        [Header("Poison")]
         [SerializeField, Min(0f)] private float poisonEnergyPerSecond = 16f;
 
-        [Header("Anzeige")]
+        [Header("Display")]
         [SerializeField] private StaminaBar staminaBar;
         [SerializeField] private EnergyBar energyBar;
 
         private PlayerVitalsState state;
         private Volume poisonVolume;
-        private VolumeProfile poisonProfile;
-        private Vignette poisonVignette;
+        private Volume energyVolume;
+        private Vignette energyVignette;
         private PlayerVitalsState State => state ??= new PlayerVitalsState(
             maxStamina, maxEnergy, minimumStaminaFraction, sprintDrainPerSecond,
             staminaRegenerationPerSecond, staminaRegenerationDelay, energyPerStamina,
@@ -52,9 +55,7 @@ namespace ToxicDepths
 
         private void Update()
         {
-            if (IsDefeated) return;
-
-            if (IsPoisoned)
+            if (!IsDefeated && IsPoisoned)
             {
                 State.TickPoison(Time.deltaTime, poisonEnergyPerSecond);
                 RefreshBars();
@@ -63,19 +64,33 @@ namespace ToxicDepths
 
             if (poisonVolume != null)
                 poisonVolume.weight = Mathf.MoveTowards(poisonVolume.weight, IsPoisoned ? 1f : 0f, 6f * Time.deltaTime);
+
+            float energyFraction = Energy / MaxEnergy;
+            float darkness = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(LowEnergyThreshold, 0f, energyFraction));
+            if (darkness > 0f && energyVolume == null)
+            {
+                energyVolume = CreateVignetteVolume("Low Energy Vignette", Color.black, MaxEnergyVignetteIntensity, 101f);
+                energyVolume.sharedProfile.TryGet(out energyVignette);
+            }
+            if (energyVolume == null) return;
+
+            float step = IsDefeated ? Time.unscaledDeltaTime : Time.deltaTime;
+            energyVolume.weight = Mathf.MoveTowards(energyVolume.weight, darkness, 4f * step);
+            if (IsDefeated)
+                energyVignette.intensity.value = Mathf.MoveTowards(energyVignette.intensity.value, 1f, 0.35f * step);
         }
 
         private void OnDisable()
         {
             StopSprint();
             if (poisonVolume != null) poisonVolume.weight = 0f;
+            if (energyVolume != null) energyVolume.weight = 0f;
         }
 
         private void OnDestroy()
         {
-            if (poisonVolume != null) Destroy(poisonVolume.gameObject);
-            if (poisonVignette != null) Destroy(poisonVignette);
-            if (poisonProfile != null) Destroy(poisonProfile);
+            DestroyVignetteVolume(poisonVolume);
+            DestroyVignetteVolume(energyVolume);
         }
 
         internal void RefreshPoison(float duration)
@@ -85,19 +100,34 @@ namespace ToxicDepths
             State.RefreshPoison(duration);
             if (poisonVolume != null) return;
 
-            poisonProfile = ScriptableObject.CreateInstance<VolumeProfile>();
-            poisonVignette = poisonProfile.Add<Vignette>();
-            poisonVignette.color.Override(new Color(0.16f, 0.85f, 0.10f));
-            poisonVignette.intensity.Override(0.52f);
-            poisonVignette.smoothness.Override(0.45f);
+            poisonVolume = CreateVignetteVolume("Poison Vignette", new Color(0.16f, 0.85f, 0.10f), 0.52f, 100f);
+        }
 
-            var effect = new GameObject("Poison Vignette");
+        private Volume CreateVignetteVolume(string name, Color tint, float intensity, float priority)
+        {
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            var vignette = profile.Add<Vignette>();
+            vignette.color.Override(tint);
+            vignette.intensity.Override(intensity);
+            vignette.smoothness.Override(0.45f);
+
+            var effect = new GameObject(name);
             effect.transform.SetParent(transform, false);
-            poisonVolume = effect.AddComponent<Volume>();
-            poisonVolume.isGlobal = true;
-            poisonVolume.priority = 100f;
-            poisonVolume.weight = 0f;
-            poisonVolume.sharedProfile = poisonProfile;
+            var volume = effect.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.priority = priority;
+            volume.weight = 0f;
+            volume.sharedProfile = profile;
+            return volume;
+        }
+
+        private static void DestroyVignetteVolume(Volume volume)
+        {
+            if (volume == null) return;
+            var profile = volume.sharedProfile;
+            if (profile.TryGet(out Vignette vignette)) Destroy(vignette);
+            Destroy(profile);
+            Destroy(volume.gameObject);
         }
 
         public float UpdateSprint(bool wantsToSprint, float deltaTime)

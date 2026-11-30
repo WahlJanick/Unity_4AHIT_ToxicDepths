@@ -14,7 +14,7 @@ GameObject:
   - component: {fileID: 640000}
   - component: {fileID: 114000}
   m_Layer: 0
-  m_Name: Poisonous_Emerald_Crystal_Cluster
+  m_Name: PoisonousEmeraldDeposit
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

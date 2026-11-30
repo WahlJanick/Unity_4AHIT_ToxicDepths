@@ -42,8 +42,8 @@ namespace ToxicDepths
         internal Shredder ShredderPrefab => shredderPrefab != null ? shredderPrefab.GetComponentInChildren<Shredder>() : null;
         internal bool CanStoreShredder => hotbar != null && footprint != null;
         internal bool HasShredderInInventory => Array.Exists(shredderCounts, count => count > 0);
-        internal bool HasSelectedShredder => CanStoreShredder && hotbar.SelectedIndex >= 0 &&
-            hotbar.SelectedIndex < shredderCounts.Length && shredderCounts[hotbar.SelectedIndex] > 0;
+        internal bool HasSelectedShredder => CanStoreShredder && hotbar.SelectedItem < shredderCounts.Length &&
+            shredderCounts[hotbar.SelectedItem] > 0;
 
         private void Awake()
         {
@@ -121,7 +121,7 @@ namespace ToxicDepths
         internal bool TryPlaceSelected()
         {
             if (!HasSelectedShredder || !TryGetFloorPose(out Pose pose) || !CanPlaceAt(pose)) return false;
-            int slot = hotbar.SelectedIndex;
+            int slot = hotbar.SelectedItem;
             var machine = Instantiate(shredderPrefab, pose.position, pose.rotation);
             SceneManager.MoveGameObjectToScene(machine, gameObject.scene);
             var processor = machine.GetComponentInChildren<Shredder>();
@@ -142,7 +142,7 @@ namespace ToxicDepths
         {
             if (machine == null || !machine.CanPickUp || (mining != null && mining.IsCarryingOre) ||
                 !GiveShredder(machine.ModelIndex)) return false;
-            hotbar.SelectSlot(machine.ModelIndex);
+            hotbar.SelectItem(machine.ModelIndex);
             if (mining != null) mining.MarkInteractionUsed();
             machine.Root.SetActive(false);
             Destroy(machine.Root);
@@ -153,7 +153,7 @@ namespace ToxicDepths
         {
             if (!HasSelectedShredder || !ItemDropPhysics.TryGetPose(playerCamera,
                     new Bounds(footprint.center, footprint.size), out Pose pose)) return false;
-            int slot = hotbar.SelectedIndex;
+            int slot = hotbar.SelectedItem;
             var machine = Instantiate(shredderPrefab, pose.position, pose.rotation);
             SceneManager.MoveGameObjectToScene(machine, gameObject.scene);
             var processor = machine.GetComponentInChildren<Shredder>();
@@ -226,7 +226,7 @@ namespace ToxicDepths
             if (preview == null)
             {
                 preview = Instantiate(shredderPrefab);
-                preview.name = "Zerschredderer (Vorschau)";
+                preview.name = "Shredder (Preview)";
                 foreach (var processor in preview.GetComponentsInChildren<Shredder>()) processor.enabled = false;
                 foreach (var collider in preview.GetComponentsInChildren<Collider>())
                     collider.enabled = false;

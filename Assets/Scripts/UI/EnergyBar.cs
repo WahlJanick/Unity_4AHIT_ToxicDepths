@@ -8,15 +8,15 @@ namespace ToxicDepths.UI
     [DisallowMultipleComponent]
     public sealed class EnergyBar : MonoBehaviour
     {
-        [Header("Energie")]
-        [Tooltip("0 = leer, 1 = voll. Wird von PlayerVitals aktualisiert.")]
+        [Header("Energy")]
+        [Tooltip("0 is empty and 1 is full. PlayerVitals updates this value.")]
         [SerializeField, Range(0f, 1f)] private float normalizedValue = 1f;
 
-        [Header("Farbe")]
-        [Tooltip("Faerbt die Fuellung; die Blasen erhalten eine hellere Variante derselben Farbe.")]
+        [Header("Color")]
+        [Tooltip("Sets the fill color. The bubbles use a lighter shade of the same color.")]
         [SerializeField] private Color fillColor = new Color(0.15f, 0.85f, 0.25f, 1f);
 
-        [Header("Referenzen")]
+        [Header("References")]
         [SerializeField] private VerticalProgressBar progressBar;
         [SerializeField] private Graphic fillImage;
         [SerializeField] private Graphic detailImage;

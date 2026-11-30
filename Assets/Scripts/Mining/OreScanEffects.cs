@@ -10,6 +10,7 @@ namespace ToxicDepths.Mining
         private static readonly int Sweep = Shader.PropertyToID("_Sweep");
         private static readonly int Opacity = Shader.PropertyToID("_Opacity");
         private static readonly int Contact = Shader.PropertyToID("_Contact");
+        private static readonly int Aperture = Shader.PropertyToID("_Aperture");
         private static readonly int Impact = Shader.PropertyToID("_Impact");
         private static readonly int WorldToBeam = Shader.PropertyToID("_WorldToBeam");
         private static readonly int Tint = Shader.PropertyToID("_Tint");
@@ -38,7 +39,6 @@ namespace ToxicDepths.Mining
         private static Mesh CreateBeamMesh()
         {
             const int sides = 4;
-            const float aperture = 0.12f;
             const float cornerRadius = 0.7071068f;
             var vertices = new Vector3[sides * 2 + 2];
             var uv = new Vector2[vertices.Length];
@@ -58,9 +58,9 @@ namespace ToxicDepths.Mining
                 float y = Mathf.Sin(angle);
                 var rim = new Vector3(x * cornerRadius, y * cornerRadius, 0f);
                 int far = i + sides;
-                vertices[i] = rim * aperture;
+                vertices[i] = rim;
                 vertices[far] = rim + Vector3.forward;
-                normals[i] = normals[far] = new Vector3(x, y, (aperture - 1f) * 0.5f).normalized;
+                normals[i] = normals[far] = new Vector3(x, y, -0.44f).normalized;
                 uv[far] = Vector2.up;
 
                 int next = (i + 1) % sides;
@@ -160,6 +160,9 @@ namespace ToxicDepths.Mining
 
             beamProperties.SetFloat(Opacity, opacity);
             float width = Mathf.Clamp(length * 0.19f, 0.12f, 0.82f);
+            // The beam widens in the cave, but its source stays inside the scanner lens.
+            const float lensWidth = 0.043f;
+            beamProperties.SetFloat(Aperture, lensWidth / width);
             var render = new RenderParams(beamMaterial)
             {
                 camera = camera, matProps = beamProperties,

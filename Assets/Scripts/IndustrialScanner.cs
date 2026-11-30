@@ -10,7 +10,7 @@ namespace ToxicDepths
     [DisallowMultipleComponent]
     public sealed class IndustrialScanner : MonoBehaviour
     {
-        private const int ScannerSlot = 7;
+        private const int ScannerItem = 7;
 
         [SerializeField] private HotbarController hotbar;
         [SerializeField] private Camera playerCamera;
@@ -77,7 +77,7 @@ namespace ToxicDepths
         private void LateUpdate()
         {
             bool equipped = movement.isActiveAndEnabled && hotbar != null && playerCamera != null &&
-                scannerModel != null && hotbar.SelectedIndex == ScannerSlot && !hotbar.SelectionLocked;
+                scannerModel != null && hotbar.SelectedItem == ScannerItem && !hotbar.SelectionLocked;
 
             if (equipped && equippedModel == null) CreateHeldModel();
             if (equippedModel != null && equippedModel.activeSelf != equipped) equippedModel.SetActive(equipped);
@@ -351,7 +351,7 @@ namespace ToxicDepths
             if (rightHand != null)
             {
                 hand = Instantiate(rightHand.gameObject, grip, false).transform;
-                hand.name = "Pilzling (Right Hand)";
+                hand.name = "Mushroom Player (Right Hand)";
                 hand.localScale *= 0.75f;
             }
 
@@ -392,28 +392,16 @@ namespace ToxicDepths
             }
             model.localPosition += handContact - grip.InverseTransformPoint(filter.transform.TransformPoint(handle));
 
-            // Only the upper head can contribute to the optical emitter.
-            float headHeight = Mathf.Lerp(bounds.min[axis], bounds.max[axis], handleAtMinimum ? 0.64f : 0.36f);
-            var modelToGrip = grip.worldToLocalMatrix * filter.transform.localToWorldMatrix;
-            float front = float.NegativeInfinity;
-            foreach (Vector3 vertex in vertices)
-                if ((vertex[axis] - headHeight) * bodyUp[axis] >= 0f)
-                    front = Mathf.Max(front, modelToGrip.MultiplyPoint3x4(vertex).z);
-            Vector3 sum = Vector3.zero;
-            int count = 0;
-            foreach (Vector3 vertex in vertices)
-            {
-                if ((vertex[axis] - headHeight) * bodyUp[axis] < 0f) continue;
-                Vector3 local = modelToGrip.MultiplyPoint3x4(vertex);
-                if (local.z < front - 0.018f) continue;
-                sum += local;
-                count++;
-            }
-            if (count > 0)
-            {
-                muzzle = sum / count;
-                muzzle.z = front + 0.004f;
-            }
+            // The optical window is recessed behind the front rim of the FBX head.
+            const float lensHeightFromCenter = 0.219f;
+            const float lensDepthFromFront = 0.123f;
+            Vector3 forward = headDirection.normalized;
+            var forwardAxes = new Vector3(Mathf.Abs(forward.x), Mathf.Abs(forward.y), Mathf.Abs(forward.z));
+            float forwardExtent = Vector3.Dot(bounds.extents, forwardAxes);
+            Vector3 lens = bounds.center +
+                bodyUp * (size[axis] * lensHeightFromCenter) +
+                forward * (forwardExtent * (1f - 2f * lensDepthFromFront));
+            muzzle = grip.InverseTransformPoint(filter.transform.TransformPoint(lens)) + Vector3.forward * 0.002f;
         }
 
         private static Bounds Slice(Vector3[] vertices, Bounds bounds, int axis, float fraction)

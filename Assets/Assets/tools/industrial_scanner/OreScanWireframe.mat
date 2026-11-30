@@ -7,8 +7,8 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: Poison_Cloud
-  m_Shader: {fileID: 4800000, guid: 2be46aca50b74609bfed860e7f5ad860, type: 3}
+  m_Name: OreScanWireframe
+  m_Shader: {fileID: 4800000, guid: 7fb1d8fa4dd04771993ae8dbdbf4badf, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -21,13 +21,10 @@ Material:
   disabledShaderPasses: []
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs:
-    - _BaseMap:
-        m_Texture: {fileID: 2800000, guid: a5edd425a48eb2e429e7f012ee9d6526, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
+    m_TexEnvs: []
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _LineWidth: 1.1
     m_Colors:
-    - _BaseColor: {r: 0.36, g: 0.86, b: 0.09, a: 0.58}
+    - _Tint: {r: 0.439216, g: 1, b: 0.196078, a: 1}
   m_BuildTextureStacks: []

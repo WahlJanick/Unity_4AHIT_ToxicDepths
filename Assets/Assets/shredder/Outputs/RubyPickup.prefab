@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 7782719590301606852}
   - component: {fileID: 919045346523843610}
   m_Layer: 0
-  m_Name: Rubin
+  m_Name: Ruby
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -103,7 +103,7 @@ GameObject:
   - component: {fileID: 2065307454126373921}
   - component: {fileID: 9212467937824105303}
   m_Layer: 0
-  m_Name: ShredderRuby
+  m_Name: RubyPickup
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

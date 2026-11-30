@@ -39,7 +39,7 @@ namespace ToxicDepths
         }
 
         private bool CanThrow => mining.IsCarryingOre || placement.HasSelectedShredder ||
-            shop.SelectedOutput != null || (hotbar != null && hotbar.SelectedIndex == 5 && mining.HasPickaxe);
+            shop.SelectedOutput != null || mining.ShouldShowPickaxe;
 
         private void Update()
         {

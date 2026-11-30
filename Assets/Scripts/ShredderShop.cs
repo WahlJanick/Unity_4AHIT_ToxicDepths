@@ -17,9 +17,9 @@ namespace ToxicDepths
         internal const int EmeraldSalePrice = 5;
         internal const int StoneSalePrice = 1;
         internal const int RubySalePrice = 8;
-        private const int EmeraldSlot = 3;
-        private const int StoneSlot = 4;
-        private const int RubySlot = 6;
+        private const int EmeraldItem = 3;
+        private const int StoneItem = 4;
+        private const int RubyItem = 6;
 
         [SerializeField, Min(0)] private int startingEmeralds = 6;
         [SerializeField, Min(1)] private int demoWinCoins = 20;
@@ -53,11 +53,11 @@ namespace ToxicDepths
                 var hotbar = placement.Hotbar;
                 if (hotbar == null) return null;
 
-                return hotbar.SelectedIndex switch
+                return hotbar.SelectedItem switch
                 {
-                    EmeraldSlot when emeralds > 0 => emeraldOutput,
-                    RubySlot when rubies > 0 => rubyOutput,
-                    StoneSlot when stones > 0 => stoneOutput,
+                    EmeraldItem when emeralds > 0 => emeraldOutput,
+                    RubyItem when rubies > 0 => rubyOutput,
+                    StoneItem when stones > 0 => stoneOutput,
                     _ => null
                 };
             }
@@ -163,8 +163,8 @@ namespace ToxicDepths
                 buyer.Accept(this, output.GetComponent<ShredderOutputPickup>(), hit.point);
             }
 
-            if (placement.Hotbar.SelectedIndex == EmeraldSlot) emeralds--;
-            else if (placement.Hotbar.SelectedIndex == RubySlot) rubies--;
+            if (placement.Hotbar.SelectedItem == EmeraldItem) emeralds--;
+            else if (placement.Hotbar.SelectedItem == RubyItem) rubies--;
             else stones--;
             RefreshOutputSlots();
             return true;
@@ -266,9 +266,9 @@ namespace ToxicDepths
         {
             var hotbar = placement.Hotbar;
             if (hotbar == null) return;
-            hotbar.SetSlot(EmeraldSlot, emeraldIcon, emeralds);
-            hotbar.SetSlot(StoneSlot, stoneIcon, stones);
-            hotbar.SetSlot(RubySlot, rubyIcon, rubies);
+            hotbar.SetSlot(EmeraldItem, emeraldIcon, emeralds);
+            hotbar.SetSlot(StoneItem, stoneIcon, stones);
+            hotbar.SetSlot(RubyItem, rubyIcon, rubies);
         }
 
         private void OnDestroy()

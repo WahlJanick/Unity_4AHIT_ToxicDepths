@@ -18,7 +18,9 @@ namespace ToxicDepths.Mining
         private Pose heldVisualAdjustment = Pose.identity;
         private Vector3 pickupPosition;
         private Quaternion pickupRotation;
+        private bool pickupWasKinematic;
         private bool wasThrown;
+        private bool isBeingFed;
 
         public bool IsHeld { get; private set; }
         public float ShredderSeconds { get; private set; } = 6f;
@@ -37,7 +39,7 @@ namespace ToxicDepths.Mining
 
                 if (root == null)
                 {
-                    root = new GameObject($"{deposit.OreName} (Erzstück)");
+                    root = new GameObject($"{deposit.ScanName} (Ore Chunk)");
                     SceneManager.MoveGameObjectToScene(root, deposit.gameObject.scene);
                     bounds = renderer.bounds;
                 }
@@ -57,11 +59,10 @@ namespace ToxicDepths.Mining
 
             if (root == null) return;
 
-            // Recenter the original mesh and lift it clear of the floor as it breaks free.
+            // Recenter the original mesh around the chunk collider.
             foreach (Transform part in root.transform)
                 part.localPosition -= bounds.center;
-            float lift = Mathf.Max(0.06f, bounds.extents.y * 0.3f);
-            root.transform.position = bounds.center + Vector3.up * lift;
+            root.transform.position = bounds.center;
             root.layer = deposit.gameObject.layer;
 
             var chunk = root.AddComponent<OreChunk>();
@@ -75,20 +76,83 @@ namespace ToxicDepths.Mining
             chunk.hitbox.size = Vector3.Max(bounds.size, Vector3.one * 0.04f);
             chunk.body = root.GetComponent<Rigidbody>();
             chunk.body.mass = 25f;
-            chunk.body.interpolation = RigidbodyInterpolation.Interpolate;
-            chunk.body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+
+            float lift = Mathf.Max(0.06f, bounds.extents.y * 0.3f);
+            Vector3 preferred = bounds.center + Vector3.up * lift;
+            if (chunk.TryFindClearSpawn(deposit.transform, preferred, out Vector3 position))
+            {
+                root.transform.position = position;
+                chunk.body.position = position;
+                chunk.body.interpolation = RigidbodyInterpolation.Interpolate;
+                chunk.body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            }
+            else
+            {
+                // Keep the chunk at the deposit for pickup in spaces too tight for its box collider.
+                chunk.body.isKinematic = true;
+            }
+        }
+
+        private bool TryFindClearSpawn(Transform deposit, Vector3 preferred, out Vector3 position)
+        {
+            const int maxCorrections = 6;
+            const float clearance = 0.02f;
+            Vector3 halfSize = hitbox.size * 0.5f;
+            float maxOffset = halfSize.magnitude + 0.5f;
+            var nearby = new Collider[32];
+            PhysicsScene physicsScene = gameObject.scene.GetPhysicsScene();
+            Physics.SyncTransforms();
+            position = preferred;
+
+            for (int attempt = 0; attempt <= maxCorrections; attempt++)
+            {
+                int count = physicsScene.OverlapBox(position, halfSize, nearby, Quaternion.identity,
+                    Physics.AllLayers, QueryTriggerInteraction.Ignore);
+                if (count == nearby.Length) return false;
+
+                bool obstructed = false;
+                float deepest = 0f;
+                Vector3 correction = Vector3.zero;
+                for (int i = 0; i < count; i++)
+                {
+                    Collider obstacle = nearby[i];
+                    if (obstacle == hitbox || obstacle.transform.IsChildOf(deposit) ||
+                        Physics.GetIgnoreLayerCollision(gameObject.layer, obstacle.gameObject.layer)) continue;
+
+                    obstructed = true;
+                    if (Physics.ComputePenetration(hitbox, position, Quaternion.identity,
+                            obstacle, obstacle.transform.position, obstacle.transform.rotation,
+                            out Vector3 direction, out float distance) && distance > deepest)
+                    {
+                        deepest = distance;
+                        correction = direction * (distance + clearance);
+                    }
+                }
+
+                if (!obstructed) return true;
+                if (deepest <= 0f) return false;
+                position += correction;
+                if (position.y < transform.position.y ||
+                    (position - preferred).sqrMagnitude > maxOffset * maxOffset) return false;
+            }
+
+            return false;
         }
 
         internal bool TryPickUp()
         {
-            if (!isActiveAndEnabled || IsHeld) return false;
+            if (!isActiveAndEnabled || IsHeld || isBeingFed) return false;
 
             pickupPosition = transform.position;
             pickupRotation = transform.rotation;
+            pickupWasKinematic = body.isKinematic;
             IsHeld = true;
             wasThrown = false;
-            body.linearVelocity = Vector3.zero;
-            body.angularVelocity = Vector3.zero;
+            if (!pickupWasKinematic)
+            {
+                body.linearVelocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
+            }
             body.interpolation = RigidbodyInterpolation.None;
             body.collisionDetectionMode = CollisionDetectionMode.Discrete;
             body.isKinematic = true;
@@ -106,7 +170,7 @@ namespace ToxicDepths.Mining
                 {
                     var visual = visuals[i];
                     var mesh = visual.GetComponent<MeshFilter>().sharedMesh;
-                    var outline = new GameObject("Erzkontur", typeof(MeshFilter), typeof(MeshRenderer));
+                    var outline = new GameObject("Ore Outline", typeof(MeshFilter), typeof(MeshRenderer));
                     outline.layer = visual.gameObject.layer;
                     outline.transform.SetParent(visual.transform, false);
                     outline.GetComponent<MeshFilter>().sharedMesh = mesh;
@@ -165,57 +229,6 @@ namespace ToxicDepths.Mining
             return TryReleaseThrow(origin, position, rotation, velocity, rotation * new Vector3(0.8f, 0.3f, 0.45f));
         }
 
-        internal bool TryThrowInto(Vector3 origin, Vector3 intakePosition)
-        {
-            Vector3 toIntake = Vector3.ProjectOnPlane(intakePosition - origin, Vector3.up);
-            float distance = toIntake.magnitude;
-            float gravity = -Physics.gravity.y;
-            if (distance < 0.1f || gravity <= 0f) return false;
-
-            Vector3 direction = toIntake / distance;
-            Quaternion rotation = Quaternion.LookRotation(direction) * heldVisualAdjustment.rotation;
-            Vector3 halfSize = Size * 0.5f;
-            float halfHeight = Mathf.Abs((rotation * Vector3.right).y) * halfSize.x +
-                Mathf.Abs((rotation * Vector3.up).y) * halfSize.y +
-                Mathf.Abs((rotation * Vector3.forward).y) * halfSize.z;
-            Vector3 landing = intakePosition + Vector3.up * (halfHeight + 0.13f);
-
-            // Lift short tosses clear of the case and let gravity take the chunk into the hopper.
-            Vector3 start = origin + direction * Mathf.Min(1.1f, distance * 0.55f);
-            start.y = Mathf.Max(origin.y + 0.25f, landing.y - Mathf.Max(0f, distance - 1.7f) * 0.55f);
-            if (TryLob(origin, start, rotation, landing, gravity)) return true;
-
-            // At close range, the initial pose or arc may hit the case or the player.
-            float raisedStart = Mathf.Max(origin.y + 0.46f, intakePosition.y + 0.16f) + halfHeight;
-            if (raisedStart <= start.y) return false;
-            start.y = raisedStart;
-            return TryLob(origin, start, rotation, landing, gravity);
-        }
-
-        private bool TryLob(Vector3 origin, Vector3 start, Quaternion rotation, Vector3 landing, float gravity)
-        {
-            float apex = Mathf.Max(start.y, landing.y) + 0.26f;
-            float travelTime = Mathf.Sqrt(2f * (apex - start.y) / gravity) +
-                Mathf.Sqrt(2f * (apex - landing.y) / gravity);
-            Vector3 acceleration = Physics.gravity;
-            Vector3 velocity = (landing - start) / travelTime - acceleration * (travelTime * 0.5f);
-
-            Vector3 previous = start;
-            const int segments = 8;
-            for (int i = 1; i <= segments; i++)
-            {
-                float t = travelTime * i / segments;
-                Vector3 next = start + velocity * t + acceleration * (t * t * 0.5f);
-                Vector3 delta = next - previous;
-                if (Physics.BoxCast(previous, Size * 0.5f, delta.normalized, rotation, delta.magnitude,
-                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return false;
-
-                previous = next;
-            }
-
-            return TryReleaseThrow(origin, start, rotation, velocity, Vector3.zero);
-        }
-
         private bool TryReleaseThrow(Vector3 origin, Vector3 position, Quaternion rotation, Vector3 velocity, Vector3 spin)
         {
             Vector3 toChunk = position - origin;
@@ -230,21 +243,39 @@ namespace ToxicDepths.Mining
             return true;
         }
 
-        internal bool TryConsumeThrown()
+        internal bool TryBeginIntake(bool fromHand)
         {
-            if (!isActiveAndEnabled || IsHeld || !wasThrown) return false;
+            if (!isActiveAndEnabled || isBeingFed || (fromHand ? !IsHeld : IsHeld || !wasThrown))
+                return false;
 
-            gameObject.SetActive(false);
-            Destroy(gameObject);
+            isBeingFed = true;
+            wasThrown = false;
+            if (IsHeld)
+            {
+                Vector3 position = transform.TransformPoint(heldVisualAdjustment.position);
+                Quaternion rotation = transform.rotation * heldVisualAdjustment.rotation;
+                transform.SetPositionAndRotation(position, rotation);
+            }
+
+            IsHeld = false;
+            body.interpolation = RigidbodyInterpolation.None;
+            body.collisionDetectionMode = CollisionDetectionMode.Discrete;
+            body.isKinematic = true;
+            hitbox.enabled = false;
+            SetHeldModelVisible(true);
+            SetViewLayer(gameObject.layer);
+            SetCarryAppearance(false);
+            SetOutline(null);
             return true;
         }
 
         internal void ReturnToPickupSpot()
         {
-            Release(pickupPosition, pickupRotation, Vector3.zero, Vector3.zero);
+            Release(pickupPosition, pickupRotation, Vector3.zero, Vector3.zero, pickupWasKinematic);
         }
 
-        private void Release(Vector3 position, Quaternion rotation, Vector3 velocity, Vector3 spin)
+        private void Release(Vector3 position, Quaternion rotation, Vector3 velocity, Vector3 spin,
+            bool keepKinematic = false)
         {
             SetHeldModelVisible(true);
             IsHeld = false;
@@ -253,11 +284,14 @@ namespace ToxicDepths.Mining
             body.position = position;
             body.rotation = rotation;
             hitbox.enabled = true;
-            body.isKinematic = false;
-            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-            body.interpolation = RigidbodyInterpolation.Interpolate;
-            body.linearVelocity = velocity;
-            body.angularVelocity = spin;
+            if (!keepKinematic)
+            {
+                body.isKinematic = false;
+                body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+                body.interpolation = RigidbodyInterpolation.Interpolate;
+                body.linearVelocity = velocity;
+                body.angularVelocity = spin;
+            }
             SetViewLayer(gameObject.layer);
             SetCarryAppearance(false);
         }

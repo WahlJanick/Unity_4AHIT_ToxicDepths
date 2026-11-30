@@ -101,20 +101,20 @@ MonoBehaviour:
   - icon: {fileID: 0}
     count: 1
   - icon: {fileID: 0}
-    count: 1
-  - icon: {fileID: 0}
-    count: 1
-  - icon: {fileID: 0}
-    count: 1
+    count: 0
   - icon: {fileID: 0}
     count: 0
-  - icon: {fileID: 21300000, guid: 2f8b8cbd2bfdcf14583467e63d265964, type: 3}
-    count: 1
+  - icon: {fileID: 0}
+    count: 0
+  - icon: {fileID: 0}
+    count: 0
+  - icon: {fileID: 0}
+    count: 0
   - icon: {fileID: 0}
     count: 0
   - icon: {fileID: 21300000, guid: 336e594542774743b381f26bfb164fe9, type: 3}
     count: 1
-  selectedIndex: 5
+  selectedIndex: 1
   slotViews:
   - {fileID: 3004}
   - {fileID: 3104}

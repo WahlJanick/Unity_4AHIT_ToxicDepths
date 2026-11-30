@@ -11,22 +11,22 @@ namespace ToxicDepths.Editor
 {
     public static class MiningSceneSetup
     {
-        [MenuItem("Tools/Toxic Depths/Abbauen in aktueller Szene einrichten")]
+        [MenuItem("Tools/Toxic Depths/Set Up Mining in Current Scene")]
         public static void Configure()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
-                throw new InvalidOperationException("Abbau nur ausserhalb des Play-Modus einrichten.");
+                throw new InvalidOperationException("Set up mining outside Play Mode.");
 
             var scene = SceneManager.GetActiveScene();
             var movement = scene.GetRootGameObjects().SelectMany(root =>
                 root.GetComponentsInChildren<PlayerMovement>(true)).FirstOrDefault();
-            if (movement == null) throw new InvalidOperationException("PlayerMovement fehlt in der Szene.");
+            if (movement == null) throw new InvalidOperationException("PlayerMovement is missing from this scene.");
             var movementData = new SerializedObject(movement);
             var camera = movementData.FindProperty("playerCamera").objectReferenceValue as Camera;
             var heldItem = movementData.FindProperty("firstPersonHeldItem").objectReferenceValue as GameObject;
             var crosshair = UnityEngine.Object.FindAnyObjectByType<DynamicCrosshair>();
             if (camera == null || heldItem == null || crosshair == null)
-                throw new InvalidOperationException("Spielerkamera, gehaltene Spitzhacke und DynamicCrosshair zuweisen.");
+                throw new InvalidOperationException("Assign the player camera, held pickaxe, and DynamicCrosshair.");
 
             var mining = movement.GetComponent<PlayerMining>();
             if (mining == null) mining = Undo.AddComponent<PlayerMining>(movement.gameObject);
@@ -34,14 +34,14 @@ namespace ToxicDepths.Editor
             Assign(mining, "heldPickaxe", heldItem.transform);
             Assign(mining, "hotbar", UnityEngine.Object.FindAnyObjectByType<HotbarController>());
             Assign(mining, "crosshair", crosshair);
-            var handMesh = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Prefabs/Pilzling_RightHand_Static.asset");
+            var handMesh = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Prefabs/MushroomPlayer_RightHand.asset");
             var hand = heldItem.GetComponentsInChildren<MeshFilter>(true)
                 .FirstOrDefault(filter => handMesh != null && filter.sharedMesh == handMesh);
             Assign(mining, "carryHand", hand);
             Assign(mining, "oreOutlineMaterial", AssetDatabase.LoadAssetAtPath<Material>("Assets/Assets/ores/OreOutline.mat"));
             foreach (var part in heldItem.GetComponentsInChildren<Transform>(true))
             {
-                Undo.RecordObject(part.gameObject, "Werkzeug vom Abbau-Raycast ausschliessen");
+                Undo.RecordObject(part.gameObject, "Exclude held tools from mining raycasts");
                 part.gameObject.layer = Physics.IgnoreRaycastLayer;
             }
 
@@ -56,7 +56,7 @@ namespace ToxicDepths.Editor
                 Undo.AddComponent<OreDeposit>(instance);
                 var collider = filter.GetComponent<MeshCollider>();
                 if (collider == null) collider = Undo.AddComponent<MeshCollider>(filter.gameObject);
-                Undo.RecordObject(collider, "Erzkollision einrichten");
+                Undo.RecordObject(collider, "Configure ore collider");
                 collider.sharedMesh = filter.sharedMesh;
                 collider.isTrigger = false;
                 collider.enabled = true;
@@ -65,7 +65,7 @@ namespace ToxicDepths.Editor
             }
 
             EditorSceneManager.MarkSceneDirty(scene);
-            Debug.Log($"Abbau eingerichtet: {nodes} neue Erzvorkommen, Spitzhacke, Energie und DynamicCrosshair verbunden.");
+            Debug.Log($"Mining configured with {nodes} new ore deposits. Pickaxe, energy, and DynamicCrosshair are connected.");
         }
 
         private static void Assign(UnityEngine.Object target, string property, UnityEngine.Object value)

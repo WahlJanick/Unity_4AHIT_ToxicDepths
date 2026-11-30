@@ -6,7 +6,7 @@ namespace ToxicDepths.UI
     [DisallowMultipleComponent]
     public sealed class PickaxeCrosshairLink : MonoBehaviour
     {
-        [Tooltip("Das Crosshair aus der Spielszene hier zuweisen. Auf dasselbe Objekt wie den Animator setzen.")]
+        [Tooltip("Assign the crosshair from the scene. Put this component on the same object as the Animator.")]
         [SerializeField] private DynamicCrosshair crosshair;
 
         private int activeState;

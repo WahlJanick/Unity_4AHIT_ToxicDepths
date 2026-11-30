@@ -7,7 +7,7 @@ namespace ToxicDepths.UI
     [DisallowMultipleComponent]
     public sealed class DynamicCrosshair : MaskableGraphic
     {
-        [Header("Form (Pixel bei Referenzaufloesung)")]
+        [Header("Shape (Reference Resolution Pixels)")]
         [SerializeField, Min(0f)] private float gap = 10f;
         [SerializeField, Min(0f)] private float lineLength = 8f;
         [SerializeField, Min(0.5f)] private float lineWidth = 2f;
@@ -15,15 +15,15 @@ namespace ToxicDepths.UI
         [SerializeField, Min(0f)] private float outlineWidth = 1f;
         [SerializeField] private Color outlineColor = new Color(0f, 0f, 0f, 0.85f);
 
-        [Header("Schlag")]
-        [Tooltip("Groesse am Trefferpunkt im Verhaeltnis zur normalen Groesse.")]
+        [Header("Swing")]
+        [Tooltip("Crosshair size at impact relative to its default size.")]
         [SerializeField, Range(0.05f, 1f)] private float strikeScale = 0.3f;
-        [Tooltip("Trefferzeit innerhalb der Animation: 0 = Anfang, 1 = Ende.")]
+        [Tooltip("Normalized impact time within the swing animation.")]
         [SerializeField, Range(0.01f, 0.99f)] private float impactTime = 0.45f;
-        [Tooltip("Dauer fuer die Vorschau bzw. PlaySwing ohne Zeitangabe.")]
+        [Tooltip("Default duration for the preview and PlaySwing.")]
         [SerializeField, Min(0.01f)] private float defaultSwingDuration = 0.7f;
 
-        [Header("Wurf aufladen")]
+        [Header("Throw Charge")]
         [SerializeField, Range(0.1f, 1f)] private float throwStartScale = 0.45f;
         [SerializeField, Min(1f)] private float throwMaxScale = 2f;
 
