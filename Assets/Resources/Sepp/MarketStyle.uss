@@ -11,6 +11,7 @@ Button { margin: 0; border-width: 0; -unity-font-style: bold; }
 .balances { padding: 12px 0; border-bottom-width: 1px; border-bottom-color: #435449; }
 .currency { margin-right: 20px; }
 .currency Label { font-size: 15px; color: #dedfce; }
+.goal-progress { color: #edc47f; font-size: 14px; white-space: normal; flex-shrink: 1; }
 .icon { width: 20px; height: 20px; margin-right: 6px; -unity-background-scale-mode: scale-to-fit; }
 .coin-icon { background-image: url("../../Textures/UI/Coin.png"); }
 .section { margin: 14px 0 9px 0; font-size: 19px; -unity-font-style: bold; }
@@ -33,3 +34,14 @@ Button { margin: 0; border-width: 0; -unity-font-style: bold; }
 .reply { font-size: 16px; margin-top: 2px; }
 .payment { padding-left: 10px; border-left-width: 1px; border-left-color: #526450; }
 .payment Label { font-size: 19px; -unity-font-style: bold; color: #f2d58e; }
+.win-screen { display: none; background-color: rgba(9, 17, 13, 0.97); }
+.win-card { width: 480px; padding: 34px 24px 28px 24px; align-items: center; }
+.win-title { font-size: 42px; margin-top: 8px; white-space: normal; -unity-text-align: middle-center; }
+.win-earnings { flex-direction: row; align-items: center; margin: 18px 0 26px 0; padding: 10px 14px; background-color: #283c32; border-radius: 7px; }
+.win-earnings Label { font-size: 16px; color: #f2d58e; }
+.win-actions { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+.win-actions Button { min-height: 42px; margin: 4px; padding: 8px 16px; border-radius: 6px; font-size: 15px; }
+.win-restart { color: #243327; background-color: #e9c886; }
+.win-restart:hover, .win-restart:focus { background-color: #f7dd9d; }
+.win-menu { color: #d8e4d6; background-color: #32483d; }
+.win-menu:hover, .win-menu:focus { background-color: #466450; }

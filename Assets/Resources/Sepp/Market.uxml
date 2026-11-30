@@ -11,6 +11,7 @@
             </ui:VisualElement>
             <ui:VisualElement class="balances">
                 <ui:VisualElement class="currency"><ui:VisualElement class="coin-icon icon" /><ui:Label name="coins" /></ui:VisualElement>
+                <ui:Label name="goalProgress" class="goal-progress" />
             </ui:VisualElement>
             <ui:Label text="Werkzeug-Upgrades" class="section" />
             <ui:VisualElement class="offers">
@@ -29,5 +30,19 @@
     <ui:VisualElement name="receipt" class="receipt">
         <ui:VisualElement class="receipt-body"><ui:Label text="SEPP" class="kicker" /><ui:Label name="reply" class="reply" /></ui:VisualElement>
         <ui:VisualElement class="payment"><ui:VisualElement class="coin-icon icon" /><ui:Label name="income" /></ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="winScreen" class="shade win-screen">
+        <ui:VisualElement class="ledger win-card">
+            <ui:Label text="TOXIC DEPTHS" class="kicker" />
+            <ui:Label text="Demo geschafft!" class="title win-title" />
+            <ui:VisualElement class="win-earnings">
+                <ui:VisualElement class="coin-icon icon" />
+                <ui:Label name="winTotal" />
+            </ui:VisualElement>
+            <ui:VisualElement class="win-actions">
+                <ui:Button name="restartRound" text="Nochmal spielen" class="win-restart" />
+                <ui:Button name="mainMenu" text="Hauptmenü" class="win-menu" />
+            </ui:VisualElement>
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

@@ -14,7 +14,8 @@ namespace ToxicDepths
 
         internal void SellIfThrown(OreBuyer buyer)
         {
-            if (ThrownBy != null && TryCollect()) buyer.Accept(ThrownBy, this, transform.position);
+            if (ThrownBy != null && !ThrownBy.HasWon && TryCollect())
+                buyer.Accept(ThrownBy, this, transform.position);
         }
 
         internal bool TryCollect()

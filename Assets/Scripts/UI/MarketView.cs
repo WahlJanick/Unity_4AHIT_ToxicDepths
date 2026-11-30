@@ -12,6 +12,8 @@ namespace ToxicDepths.UI
         private readonly UIDocument document;
         private readonly VisualElement shade;
         private readonly VisualElement receipt;
+        private readonly VisualElement winScreen;
+        private readonly Label winTotal;
         private readonly Button motorButton;
         private readonly Button pickaxeButton;
         private readonly Label motorPrice;
@@ -20,11 +22,13 @@ namespace ToxicDepths.UI
         private readonly Label pickaxeStats;
         private readonly VisualElement pickaxeImage;
         private readonly Label coins;
+        private readonly Label goalProgress;
         private readonly Label message;
         private readonly Label reply;
         private readonly Label income;
 
-        internal MarketView(Transform owner, Action<ShredderShop.Upgrade> buy, Action close)
+        internal MarketView(Transform owner, Action<ShredderShop.Upgrade> buy, Action close,
+            Action restart, Action mainMenu)
         {
             panel = ScriptableObject.CreateInstance<PanelSettings>();
             panel.themeStyleSheet = Resources.Load<ThemeStyleSheet>("Sepp/MarketTheme");
@@ -44,6 +48,8 @@ namespace ToxicDepths.UI
             receipt = root.Q("receipt");
             receipt.pickingMode = PickingMode.Ignore;
             receipt.Query<VisualElement>().ForEach(element => element.pickingMode = PickingMode.Ignore);
+            winScreen = root.Q("winScreen");
+            winTotal = root.Q<Label>("winTotal");
             motorButton = root.Q<Button>("buyMotor");
             pickaxeButton = root.Q<Button>("buyPickaxe");
             motorPrice = root.Q<Label>("motorPrice");
@@ -52,10 +58,13 @@ namespace ToxicDepths.UI
             pickaxeName = root.Q<Label>("pickaxeName");
             pickaxeImage = root.Q("pickaxeImage");
             coins = root.Q<Label>("coins");
+            goalProgress = root.Q<Label>("goalProgress");
             message = root.Q<Label>("message");
             reply = root.Q<Label>("reply");
             income = root.Q<Label>("income");
             root.Q<Button>("close").clicked += close;
+            root.Q<Button>("restartRound").clicked += restart;
+            root.Q<Button>("mainMenu").clicked += mainMenu;
             motorButton.clicked += () => buy(ShredderShop.Upgrade.Motor);
             pickaxeButton.clicked += () => buy(ShredderShop.Upgrade.Pickaxe);
             SetOpen(false);
@@ -68,7 +77,8 @@ namespace ToxicDepths.UI
             if (open) HideReceipt();
         }
 
-        internal void UpdateShop(int balance, bool motorOwned, bool hasShredder, PlayerMining mining, string feedback)
+        internal void UpdateShop(int balance, int earnedCoins, int goal, bool motorOwned,
+            bool hasShredder, PlayerMining mining, string feedback)
         {
             var nextPickaxe = mining.NextPickaxe;
             var displayedPickaxe = nextPickaxe ?? mining.CurrentPickaxe;
@@ -82,6 +92,7 @@ namespace ToxicDepths.UI
             motorPrice.text = motorOwned ? "Gekauft" : !hasShredder ? "Schredder mitbringen" : $"{ShredderShop.MotorPrice} Münzen";
             pickaxePrice.text = nextPickaxe == null ? "Höchste Stufe" : !mining.HasPickaxe ? "Erst aufheben" : $"{ShredderShop.PickaxePrice} Münzen";
             coins.text = $"{balance} Münzen";
+            goalProgress.text = $"Demo-Ziel · {earnedCoins} / {goal} verdient";
             message.text = feedback ?? $"Ankauf am Tresen · Stein {ShredderShop.StoneSalePrice} Münze  /  Smaragd {ShredderShop.EmeraldSalePrice}  /  Rubin {ShredderShop.RubySalePrice}";
         }
 
@@ -104,6 +115,15 @@ namespace ToxicDepths.UI
         }
 
         internal void HideReceipt() => receipt.style.display = DisplayStyle.None;
+
+        internal void ShowWin(int earnedCoins, int goal)
+        {
+            SetOpen(false);
+            HideReceipt();
+            winTotal.text = $"{earnedCoins} / {goal} Münzen verdient";
+            winScreen.style.display = DisplayStyle.Flex;
+        }
+
 
         internal void Dispose()
         {

@@ -2,6 +2,7 @@ using ToxicDepths.Mining;
 using ToxicDepths.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 namespace ToxicDepths
 {
@@ -21,6 +22,7 @@ namespace ToxicDepths
         private const int RubySlot = 6;
 
         [SerializeField, Min(0)] private int startingEmeralds = 6;
+        [SerializeField, Min(1)] private int demoWinCoins = 20;
         [SerializeField] private Sprite emeraldIcon;
         [SerializeField] private Sprite stoneIcon;
         [SerializeField] private Sprite rubyIcon;
@@ -37,8 +39,12 @@ namespace ToxicDepths
         private int rubies;
         private CurrencyCount currencyCount;
         private int saleBalance;
+        private int earnedCoins;
         private float saleMessageUntil;
+        private float timeScaleBeforeWin;
         private MarketView market;
+
+        internal bool HasWon { get; private set; }
 
         internal Rigidbody SelectedOutput
         {
@@ -74,7 +80,7 @@ namespace ToxicDepths
                 stoneOutput = shredder.GetOutputPrefab(ShredderOutputPickup.Kind.Stone);
             }
 
-            market = new MarketView(transform, TryBuy, () => SetOpen(false));
+            market = new MarketView(transform, TryBuy, () => SetOpen(false), RestartRound, ReturnToMainMenu);
             currencyCount = FindAnyObjectByType<CurrencyCount>();
             emeralds = startingEmeralds;
             stones = 0;
@@ -83,6 +89,8 @@ namespace ToxicDepths
 
         private void Update()
         {
+            if (HasWon) return;
+
             if (saleMessageUntil > 0f)
             {
                 float remaining = saleMessageUntil - Time.unscaledTime;
@@ -124,7 +132,7 @@ namespace ToxicDepths
 
         internal bool TryCollect(ShredderOutputPickup pickup)
         {
-            if (pickup == null || mining.IsCarryingOre || !pickup.TryCollect()) return false;
+            if (HasWon || pickup == null || mining.IsCarryingOre || !pickup.TryCollect()) return false;
             mining.MarkInteractionUsed();
             if (pickup.ItemKind == ShredderOutputPickup.Kind.Emerald) emeralds++;
             else if (pickup.ItemKind == ShredderOutputPickup.Kind.Ruby) rubies++;
@@ -135,6 +143,8 @@ namespace ToxicDepths
 
         internal bool TryThrowSelected(float speed, float charge)
         {
+            if (HasWon) return false;
+
             var output = SelectedOutput;
             var camera = mining.ViewCamera;
             if (output == null || camera == null || !output.TryGetComponent(out BoxCollider box)) return false;
@@ -162,6 +172,8 @@ namespace ToxicDepths
 
         internal void CreditProductSale(ShredderOutputPickup.Kind kind)
         {
+            if (HasWon) return;
+
             int price = kind switch
             {
                 ShredderOutputPickup.Kind.Emerald => EmeraldSalePrice,
@@ -169,7 +181,15 @@ namespace ToxicDepths
                 _ => StoneSalePrice
             };
             saleBalance += price;
+            earnedCoins += price;
             if (currencyCount != null) currencyCount.SetAmount(saleBalance);
+
+            if (earnedCoins >= demoWinCoins)
+            {
+                ShowWin();
+                return;
+            }
+
             RefreshOffers();
             if (!movement.IsInConversation && !isOpen)
             {
@@ -180,6 +200,8 @@ namespace ToxicDepths
 
         internal void SetOpen(bool open)
         {
+            if (HasWon) return;
+
             isOpen = open;
             RefreshOffers();
             market?.SetOpen(open);
@@ -188,8 +210,24 @@ namespace ToxicDepths
 
         private void RefreshOffers(string feedback = null)
         {
-            market?.UpdateShop(saleBalance, placement.HasUpgradedMotor, placement.HasShredderInInventory, mining, feedback);
+            market?.UpdateShop(saleBalance, earnedCoins, demoWinCoins,
+                placement.HasUpgradedMotor, placement.HasShredderInInventory, mining, feedback);
         }
+
+        private void ShowWin()
+        {
+            HasWon = true;
+            isOpen = false;
+            saleMessageUntil = 0f;
+            movement.SetShopOpen(true);
+            timeScaleBeforeWin = Time.timeScale;
+            Time.timeScale = 0f;
+            market.ShowWin(earnedCoins, demoWinCoins);
+        }
+
+        private void RestartRound() => SceneManager.LoadScene(gameObject.scene.buildIndex);
+
+        private void ReturnToMainMenu() => SceneManager.LoadScene("MainMenu");
 
         private void TryBuy(Upgrade upgrade)
         {
@@ -233,7 +271,11 @@ namespace ToxicDepths
             hotbar.SetSlot(RubySlot, rubyIcon, rubies);
         }
 
-        private void OnDestroy() => market?.Dispose();
+        private void OnDestroy()
+        {
+            if (HasWon) Time.timeScale = timeScaleBeforeWin;
+            market?.Dispose();
+        }
 
         private void OnDisable()
         {
