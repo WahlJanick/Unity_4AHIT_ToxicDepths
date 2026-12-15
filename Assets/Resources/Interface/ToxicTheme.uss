@@ -1,0 +1,11 @@
+.toxic-button {
+    background-color: #111a14;
+    color: #ffffff;
+    border-width: 1px;
+    border-radius: 0;
+    padding: 8px 14px;
+    -unity-font-style: bold;
+}
+.toxic-button:hover, .toxic-button:focus { background-color: #223b27; }
+.toxic-button:active { background-color: #294d31; }
+.toxic-button:disabled { background-color: #232924; color: #9caa9e; }

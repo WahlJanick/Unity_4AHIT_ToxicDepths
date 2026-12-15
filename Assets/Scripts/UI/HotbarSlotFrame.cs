@@ -25,13 +25,14 @@ namespace ToxicDepths.UI
             Rect rect = GetPixelAdjustedRect();
             if (rect.width <= 0f || rect.height <= 0f) return;
 
-            Color edge = selected ? selectedColor : borderColor;
+            Color accent = Application.isPlaying ? ToxicTheme.Accent : selectedColor;
+            Color edge = selected ? accent : borderColor;
             edge.a *= color.a;
             AddRoundedRect(vertices, rect, cornerRadius, edge);
             float inset = Mathf.Min(borderWidth, Mathf.Min(rect.width, rect.height) * 0.5f);
             Rect inner = new Rect(rect.x + inset, rect.y + inset,
                 rect.width - inset * 2f, rect.height - inset * 2f);
-            Color background = selected ? Color.Lerp(color, selectedColor, 0.1f) : color;
+            Color background = selected ? Color.Lerp(color, accent, 0.1f) : color;
             background.a = color.a;
             AddRoundedRect(vertices, inner, Mathf.Max(0f, cornerRadius - inset), background);
         }

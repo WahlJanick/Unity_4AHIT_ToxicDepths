@@ -44,8 +44,12 @@ namespace ToxicDepths.UI
             document.visualTreeAsset = Resources.Load<VisualTreeAsset>("Sepp/Market");
             var root = document.rootVisualElement;
             root.pickingMode = PickingMode.Ignore;
+            ToxicTheme.Apply(root);
+            root.Query<Button>().ForEach(ToxicTheme.StyleButton);
+            root.Query<VisualElement>(className: "ledger").ForEach(card => ToxicTheme.Outline(card, 0.62f));
             shade = root.Q("shade");
             receipt = root.Q("receipt");
+            receipt.style.borderLeftColor = ToxicTheme.Accent;
             receipt.pickingMode = PickingMode.Ignore;
             receipt.Query<VisualElement>().ForEach(element => element.pickingMode = PickingMode.Ignore);
             winScreen = root.Q("winScreen");
