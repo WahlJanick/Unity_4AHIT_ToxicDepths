@@ -9,7 +9,7 @@ namespace ToxicDepths.UI
     [DisallowMultipleComponent]
     public sealed class HotbarController : MonoBehaviour
     {
-        public const int SlotCount = 8;
+        public const int SlotCount = 9;
 
         [Serializable]
         public sealed class Slot
@@ -27,7 +27,7 @@ namespace ToxicDepths.UI
         [SerializeField] private UnityEvent<int> onSelectionChanged = new UnityEvent<int>();
 
         // Keep item indices stable when their visible hotbar positions change.
-        private readonly int[] itemBySlot = { 0, 1, 2, 3, 4, 5, 6, 7 };
+        private readonly int[] itemBySlot = { 0, 1, 2, 3, 4, 5, 6, 7, 8 };
 
         public int SelectedIndex => selectedIndex;
         internal int SelectedItem => itemBySlot[selectedIndex];
@@ -38,6 +38,12 @@ namespace ToxicDepths.UI
         private void OnEnable()
         {
             EnsureSlots();
+            // Older scene instances may still have the original eight view references.
+            if (slotViews[SlotCount - 1] == null)
+            {
+                var views = GetComponentsInChildren<HotbarSlotUI>(true);
+                if (views.Length == SlotCount) slotViews = views;
+            }
             Refresh(true);
         }
 
@@ -58,6 +64,7 @@ namespace ToxicDepths.UI
                 if (keyboard.digit6Key.wasPressedThisFrame) { SelectSlot(5); return; }
                 if (keyboard.digit7Key.wasPressedThisFrame) { SelectSlot(6); return; }
                 if (keyboard.digit8Key.wasPressedThisFrame) { SelectSlot(7); return; }
+                if (keyboard.digit9Key.wasPressedThisFrame) { SelectSlot(8); return; }
             }
             Mouse mouse = Mouse.current;
             if (mouse == null) return;
@@ -89,8 +96,9 @@ namespace ToxicDepths.UI
         {
             EnsureSlots();
             int currentSlot = Array.IndexOf(itemBySlot, index);
-            int freeSlot = slots[SelectedItem].count == 0 ? selectedIndex :
-                Array.FindIndex(itemBySlot, item => slots[item].count == 0);
+            // Keep the consumable slot available even after the last stick was used.
+            bool IsFree(int item) => item != ShredderShop.DynamiteItem && slots[item].count == 0;
+            int freeSlot = IsFree(SelectedItem) ? selectedIndex : Array.FindIndex(itemBySlot, IsFree);
             if (freeSlot >= 0)
             {
                 itemBySlot[currentSlot] = itemBySlot[freeSlot];
@@ -115,7 +123,8 @@ namespace ToxicDepths.UI
                 if (slotViews[i] == null) continue;
                 bool carried = SelectionLocked && i == selectedIndex;
                 Slot item = slots[itemBySlot[i]];
-                slotViews[i].SetContent(i + 1, carried ? carriedIcon : item.icon, carried ? 1 : item.count);
+                bool showQuantity = !carried && itemBySlot[i] == ShredderShop.DynamiteItem;
+                slotViews[i].SetContent(i + 1, carried ? carriedIcon : item.icon, carried ? 1 : item.count, showQuantity);
                 slotViews[i].SetSelected(i == selectedIndex, immediate);
             }
         }

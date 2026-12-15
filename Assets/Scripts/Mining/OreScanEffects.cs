@@ -9,13 +9,15 @@ namespace ToxicDepths.Mining
     {
         private static readonly int Sweep = Shader.PropertyToID("_Sweep");
         private static readonly int Opacity = Shader.PropertyToID("_Opacity");
-        private static readonly int Contact = Shader.PropertyToID("_Contact");
+        private static readonly int ScanRange = Shader.PropertyToID("_ScanRange");
         private static readonly int Aperture = Shader.PropertyToID("_Aperture");
-        private static readonly int Impact = Shader.PropertyToID("_Impact");
-        private static readonly int WorldToBeam = Shader.PropertyToID("_WorldToBeam");
         private static readonly int Tint = Shader.PropertyToID("_Tint");
         private static readonly Color ToxicOutline = new Color(0.22f, 0.72f, 0.36f);
         private static readonly Color NeutralOutline = Color.white;
+        private static readonly Color EnhancedBlue = new Color(0.10f, 0.62f, 1f);
+        private const float EnhancedLensWidth = 0.056f;
+        internal static float EnhancedBeamWidth(float distance) => EnhancedLensWidth + distance * 0.76f;
+        internal bool Enhanced { get; set; }
         private readonly Dictionary<Mesh, Mesh> meshes = new Dictionary<Mesh, Mesh>();
         private readonly Dictionary<OreDeposit, List<(MeshRenderer renderer, Mesh mesh)>> targets =
             new Dictionary<OreDeposit, List<(MeshRenderer renderer, Mesh mesh)>>();
@@ -25,8 +27,6 @@ namespace ToxicDepths.Mining
         private readonly Material wireframe;
         private readonly Material beamMaterial;
         private readonly Mesh beam;
-        private Matrix4x4 worldToBeam;
-        private Vector4 impact;
 
         internal OreScanEffects(Camera camera, Material wireframe, Material beamMaterial)
         {
@@ -41,15 +41,10 @@ namespace ToxicDepths.Mining
             const int sides = 4;
             const float cornerRadius = 0.7071068f;
             var vertices = new Vector3[sides * 2 + 2];
-            var uv = new Vector2[vertices.Length];
-            var normals = new Vector3[vertices.Length];
             var triangles = new int[sides * 12];
             int nearCenter = sides * 2;
             int farCenter = nearCenter + 1;
             vertices[farCenter] = Vector3.forward;
-            uv[farCenter] = Vector2.up;
-            normals[nearCenter] = Vector3.back;
-            normals[farCenter] = Vector3.forward;
 
             for (int i = 0; i < sides; i++)
             {
@@ -60,8 +55,6 @@ namespace ToxicDepths.Mining
                 int far = i + sides;
                 vertices[i] = rim;
                 vertices[far] = rim + Vector3.forward;
-                normals[i] = normals[far] = new Vector3(x, y, -0.44f).normalized;
-                uv[far] = Vector2.up;
 
                 int next = (i + 1) % sides;
                 int farNext = next + sides;
@@ -80,7 +73,7 @@ namespace ToxicDepths.Mining
                 triangles[index + 11] = farNext;
             }
 
-            var mesh = new Mesh { name = "Scanner beam volume", vertices = vertices, normals = normals, uv = uv, triangles = triangles };
+            var mesh = new Mesh { name = "Scanner beam volume", vertices = vertices, triangles = triangles };
             mesh.UploadMeshData(true);
             return mesh;
         }
@@ -104,19 +97,19 @@ namespace ToxicDepths.Mining
             targets.Add(ore, parts);
         }
 
-        internal void DrawScanned(OreDeposit scanning)
+        internal void DrawScanned()
         {
             foreach (var ore in targets.Keys)
             {
-                if (ore == null || ore == scanning || !ore.isActiveAndEnabled || ore.IsDepleted || !ore.WasScanned)
+                if (ore == null || !ore.isActiveAndEnabled || ore.IsDepleted || !ore.WasScanned)
                     continue;
-                DrawOre(ore, 1f, 0.24f, 0f, false, ore.ReleasesPoison ? ToxicOutline : NeutralOutline);
+                DrawOre(ore, 1f, 0.24f, 0f, ore.ReleasesPoison ? ToxicOutline : NeutralOutline);
             }
         }
 
-        internal void DrawOre(OreDeposit ore, float progress, float opacity, float flash, bool illuminated, Color? tint = null)
+        internal void DrawOre(OreDeposit ore, float progress, float opacity, float flash, Color? tint = null)
         {
-            if (opacity <= 0f && (!illuminated || impact.x <= 0f)) return;
+            if (opacity <= 0f) return;
             if (!targets.TryGetValue(ore, out var parts) || parts.Count == 0) return;
 
             float bottom = float.PositiveInfinity;
@@ -132,9 +125,7 @@ namespace ToxicDepths.Mining
 
             oreProperties.SetVector(Sweep, new Vector4(bottom, 1f / (top - bottom), progress, flash));
             oreProperties.SetFloat(Opacity, opacity);
-            oreProperties.SetColor(Tint, tint ?? wireframe.GetColor(Tint));
-            oreProperties.SetVector(Impact, illuminated ? impact : Vector4.zero);
-            oreProperties.SetMatrix(WorldToBeam, worldToBeam);
+            oreProperties.SetColor(Tint, tint ?? (Enhanced ? EnhancedBlue : wireframe.GetColor(Tint)));
             foreach (var (renderer, mesh) in parts)
             {
                 if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy) continue;
@@ -147,9 +138,8 @@ namespace ToxicDepths.Mining
             }
         }
 
-        internal void DrawBeam(Vector3 origin, Vector3 end, float opacity, float maxRange, float extension, bool hitsOre)
+        internal void DrawBeam(Vector3 origin, Vector3 end, float opacity, float maxRange, float extension)
         {
-            impact = Vector4.zero;
             if (opacity <= 0f) return;
             Vector3 direction = end - origin;
             float distance = direction.magnitude;
@@ -159,9 +149,11 @@ namespace ToxicDepths.Mining
             end = origin + direction * (length / distance);
 
             beamProperties.SetFloat(Opacity, opacity);
-            float width = Mathf.Clamp(length * 0.19f, 0.12f, 0.82f);
+            beamProperties.SetFloat(ScanRange, maxRange);
+            if (Enhanced) beamProperties.SetColor(Tint, EnhancedBlue);
+            float width = Enhanced ? EnhancedBeamWidth(length) : Mathf.Clamp(length * 0.19f, 0.12f, 0.82f);
             // The beam widens in the cave, but its source stays inside the scanner lens.
-            const float lensWidth = 0.043f;
+            float lensWidth = Enhanced ? EnhancedLensWidth : 0.043f;
             beamProperties.SetFloat(Aperture, lensWidth / width);
             var render = new RenderParams(beamMaterial)
             {
@@ -171,13 +163,6 @@ namespace ToxicDepths.Mining
             };
             var pose = Matrix4x4.TRS(origin, Quaternion.LookRotation(direction, camera.transform.up),
                 new Vector3(width, width, length));
-            float contact = hitsOre && distance <= maxRange ? Mathf.SmoothStep(0f, 1f, (extension - 0.94f) / 0.06f) : 0f;
-            beamProperties.SetFloat(Contact, contact);
-            if (contact > 0f)
-            {
-                worldToBeam = pose.inverse;
-                impact = new Vector4(contact * opacity, length / Mathf.Max(width * 0.65f, 0.12f), distance / length, 0f);
-            }
             Graphics.RenderMesh(render, beam, 0, pose);
         }
 

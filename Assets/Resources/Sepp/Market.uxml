@@ -9,7 +9,7 @@
                 </ui:VisualElement>
                 <ui:Button name="close" text="×" tooltip="Schließen (Esc)" class="close" />
             </ui:VisualElement>
-            <ui:Label text="Werkzeug-Upgrades" class="section" />
+            <ui:Label text="Werkzeuge und Vorräte" class="section" />
             <ui:VisualElement class="offers">
                 <ui:VisualElement class="offer left">
                     <ui:VisualElement class="product"><ui:VisualElement class="machine" /><ui:VisualElement><ui:Label text="Schreddermotor" class="model" /><ui:Label text="Halbe Verarbeitungszeit" class="speed" /></ui:VisualElement></ui:VisualElement>
@@ -19,6 +19,27 @@
                     <ui:VisualElement class="product"><ui:VisualElement name="pickaxeImage" class="machine pickaxe" /><ui:VisualElement><ui:Label text="Spitzhacke" class="speed" /><ui:Label name="pickaxeName" class="model" /><ui:Label name="pickaxeStats" class="speed" /></ui:VisualElement></ui:VisualElement>
                     <ui:Button name="buyPickaxe" class="buy"><ui:Label name="pickaxePrice" /><ui:Label text="3" class="key" /></ui:Button>
                 </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label name="oreSales" class="sales" />
+            <ui:VisualElement class="offer wide-offer">
+                <ui:VisualElement class="machine scanner" />
+                <ui:VisualElement>
+                    <ui:Label text="Enhanced Scanner" class="model" />
+                    <ui:Label text="Breiteres und höheres Scanfeld" class="speed" />
+                    <ui:Label text="Scannt mehrere Erze gleichzeitig" class="speed" />
+                    <ui:Label name="scannerUnlock" class="unlock" />
+                </ui:VisualElement>
+                <ui:Button name="buyScanner" class="buy"><ui:Label name="scannerPrice" /><ui:Label text="4" class="key" /></ui:Button>
+            </ui:VisualElement>
+            <ui:VisualElement class="offer wide-offer">
+                <ui:VisualElement class="machine dynamite" />
+                <ui:VisualElement>
+                    <ui:Label text="Dynamit" class="model" />
+                    <ui:Label text="Einmalig · Q halten und loslassen" class="speed" />
+                    <ui:Label text="Mehr Schaden bei geringem Abstand" class="speed" />
+                    <ui:Label name="dynamiteUnlock" class="unlock" />
+                </ui:VisualElement>
+                <ui:Button name="buyDynamite" class="buy"><ui:Label name="dynamitePrice" /><ui:Label text="5" class="key" /></ui:Button>
             </ui:VisualElement>
             <ui:Label name="message" class="footnote" />
         </ui:VisualElement>

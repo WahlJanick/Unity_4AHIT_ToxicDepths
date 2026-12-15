@@ -21,6 +21,12 @@ Button { margin: 0; border-width: 0; -unity-font-style: bold; }
 .product { margin-bottom: 10px; }
 .machine { width: 54px; height: 56px; margin-right: 8px; background-image: url("../../Assets/shredder/Shredder_Icon.png"); -unity-background-scale-mode: scale-to-fit; }
 .pickaxe { background-image: url("../../Assets/pickaxes/standard_pickaxe/Pickaxe_Standard_Icon.png"); }
+.scanner { background-image: url("../../Assets/tools/enhanced_scanner/EnhancedScanner_Icon.png"); }
+.dynamite { background-image: url("../../Assets/tools/dynamite/Dynamite_Icon.png"); }
+.sales { margin-top: 13px; font-size: 14px; color: #d4dfcb; }
+.unlock { margin-top: 3px; font-size: 13px; color: #f0c77e; -unity-font-style: bold; }
+.wide-offer { flex: 0 0 auto; flex-direction: row; align-items: center; margin-top: 10px; }
+.wide-offer .buy { margin-left: auto; width: 164px; }
 .model { font-size: 20px; -unity-font-style: bold; }
 .speed { font-size: 13px; color: #c0d0bc; }
 .buy { height: 35px; padding: 0 10px; background-color: #e9c886; border-radius: 5px; }

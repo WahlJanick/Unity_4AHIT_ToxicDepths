@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ToxicDepths.UI
@@ -6,14 +7,15 @@ namespace ToxicDepths.UI
     {
         private static readonly Color Panel = new Color(0.035f, 0.055f, 0.045f, 0.92f);
         private static readonly Color Green = new Color(0.44f, 1f, 0.20f);
+        private static readonly Color Blue = new Color(0.32f, 0.78f, 1f);
         private readonly Texture2D oreTypeIcon;
         private readonly Texture2D poisonIcon;
         private GUIStyle heading;
         private int percent;
         private string progressLabel;
-        private string oreLabel;
-        private Color oreColor;
-        private bool showPoison;
+        private int targetCount;
+        private readonly List<(string name, bool toxic, int count)> results = new();
+        internal bool HasResults => results.Count > 0;
 
         internal OreScanHUD(Texture2D oreTypeIcon, Texture2D poisonIcon)
         {
@@ -24,40 +26,67 @@ namespace ToxicDepths.UI
         internal void Begin()
         {
             percent = -1;
+            results.Clear();
         }
 
         internal void Complete(string ore, bool poisonous)
         {
-            string type = ore.ToUpperInvariant();
-            oreLabel = type;
-            showPoison = poisonous;
-            oreColor = type switch
+            for (int i = 0; i < results.Count; i++)
             {
-                "EMERALD" => new Color(0.20f, 0.91f, 0.42f),
-                "RUBY" => new Color(1f, 0.29f, 0.35f),
-                _ => Color.white
-            };
+                var result = results[i];
+                if (result.name != ore || result.toxic != poisonous) continue;
+                results[i] = (ore, poisonous, result.count + 1);
+                return;
+            }
+            results.Add((ore, poisonous, 1));
         }
 
-        internal void DrawProgress(float progress)
+        internal void DrawProgress(float progress, int count, bool enhanced)
         {
             int nextPercent = Mathf.Clamp(Mathf.FloorToInt(progress * 100f), 0, 100);
-            if (nextPercent != percent)
+            if (nextPercent != percent || targetCount != count)
             {
                 percent = nextPercent;
-                progressLabel = "ANALYZING... " + percent + "%";
+                targetCount = count;
+                progressLabel = count > 1 ? $"ANALYZING ×{count}... {percent}%" : $"ANALYZING... {percent}%";
             }
-            Rect box = DrawPanel(39f);
-            DrawHeading(new Rect(box.x + 12f, box.y + 4f, box.width - 24f, 24f), progressLabel, Green);
-            DrawRect(new Rect(box.x + 12f, box.y + 31f, (box.width - 24f) * Mathf.Clamp01(progress), 2f), Green);
+            Color accent = enhanced ? Blue : Green;
+            Rect box = DrawPanel(39f, accent);
+            DrawHeading(new Rect(box.x + 12f, box.y + 4f, box.width - 24f, 24f), progressLabel, accent);
+            DrawRect(new Rect(box.x + 12f, box.y + 31f, (box.width - 24f) * Mathf.Clamp01(progress), 2f), accent);
         }
 
         internal void DrawResult()
         {
-            Rect box = DrawPanel(54f);
+            if (results.Count == 1 && results[0].count == 1)
+            {
+                DrawHovered(results[0].name, results[0].toxic);
+                return;
+            }
+            Rect box = DrawPanel(10f + results.Count * 24f, Blue);
+            float y = box.y + 5f;
+            foreach (var (name, toxic, count) in results)
+            {
+                DrawResultLine(box.x + 12f, y, $"{count}× {name.ToUpperInvariant()}", OreColor(name), oreTypeIcon);
+                DrawResultLine(box.x + 126f, y, toxic ? "TOXIC" : "NEUTRAL",
+                    toxic ? Green : Color.white, toxic ? poisonIcon : null);
+                y += 24f;
+            }
+        }
+
+        private static Color OreColor(string name) => name switch
+        {
+            "Emerald" => new Color(0.20f, 0.91f, 0.42f),
+            "Ruby" => new Color(1f, 0.29f, 0.35f),
+            _ => Color.white
+        };
+
+        internal void DrawHovered(string name, bool showPoison)
+        {
+            Rect box = DrawPanel(54f, Green);
             DrawResultLine(box.x + 12f, box.y + 5f, showPoison ? "TOXIC" : "NEUTRAL",
                 showPoison ? Green : Color.white, showPoison ? poisonIcon : null);
-            DrawResultLine(box.x + 12f, box.y + 27f, oreLabel, oreColor, oreTypeIcon);
+            DrawResultLine(box.x + 12f, box.y + 27f, name.ToUpperInvariant(), OreColor(name), oreTypeIcon);
         }
 
         private void DrawResultLine(float x, float y, string label, Color color, Texture2D icon)
@@ -73,7 +102,7 @@ namespace ToxicDepths.UI
             GUI.Label(rect, label, heading);
         }
 
-        private Rect DrawPanel(float height)
+        private Rect DrawPanel(float height, Color accent)
         {
             if (heading == null)
             {
@@ -82,7 +111,7 @@ namespace ToxicDepths.UI
             const float width = 218f;
             var box = new Rect((Screen.width - width) * 0.5f, Screen.height * 0.5f + 32f, width, height);
             DrawRect(box, Panel);
-            DrawRect(new Rect(box.x, box.y, 2f, height), Green);
+            DrawRect(new Rect(box.x, box.y, 2f, height), accent);
             return box;
         }
 

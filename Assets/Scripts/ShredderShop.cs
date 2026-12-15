@@ -11,32 +11,42 @@ namespace ToxicDepths
     [DefaultExecutionOrder(120)]
     public sealed class ShredderShop : MonoBehaviour
     {
-        internal enum Upgrade { Motor, Pickaxe }
+        internal enum Offer { Motor, Pickaxe, Scanner, Dynamite }
         internal const int MotorPrice = 15;
         internal const int PickaxePrice = 10;
+        internal const int ScannerPrice = 15;
+        internal const int DynamitePrice = 5;
         internal const int EmeraldSalePrice = 5;
         internal const int StoneSalePrice = 1;
         internal const int RubySalePrice = 8;
         private const int EmeraldItem = 3;
         private const int StoneItem = 4;
         private const int RubyItem = 6;
+        internal const int DynamiteItem = 8;
 
         [SerializeField, Min(0)] private int startingEmeralds = 6;
         [SerializeField, Min(1)] private int demoWinCoins = 20;
+        [SerializeField, Min(0)] private int scannerUnlockSales = 3;
+        [SerializeField, Min(0)] private int dynamiteUnlockSales = 2;
         [SerializeField] private Sprite emeraldIcon;
         [SerializeField] private Sprite stoneIcon;
         [SerializeField] private Sprite rubyIcon;
 
         private PlayerMovement movement;
         private PlayerMining mining;
+        private IndustrialScanner scanner;
         private ShredderPlacement placement;
         private Rigidbody emeraldOutput;
         private Rigidbody stoneOutput;
         private Rigidbody rubyOutput;
+        private Rigidbody dynamitePrefab;
+        private Sprite dynamiteIcon;
         private bool isOpen;
         private int emeralds;
         private int stones;
         private int rubies;
+        private int dynamiteCount;
+        private int oresSold;
         private CurrencyCount currencyCount;
         private int saleBalance;
         private int earnedCoins;
@@ -45,6 +55,15 @@ namespace ToxicDepths
         private MarketView market;
 
         internal bool HasWon { get; private set; }
+        internal int OresSold => oresSold;
+        internal bool CanStockDynamite => dynamitePrefab != null && dynamiteIcon != null && placement.Hotbar != null;
+
+        internal int RequiredSales(Offer offer) => offer switch
+        {
+            Offer.Scanner => scannerUnlockSales,
+            Offer.Dynamite => dynamiteUnlockSales,
+            _ => 0
+        };
 
         internal Rigidbody SelectedOutput
         {
@@ -58,6 +77,7 @@ namespace ToxicDepths
                     EmeraldItem when emeralds > 0 => emeraldOutput,
                     RubyItem when rubies > 0 => rubyOutput,
                     StoneItem when stones > 0 => stoneOutput,
+                    DynamiteItem when dynamiteCount > 0 => dynamitePrefab,
                     _ => null
                 };
             }
@@ -67,11 +87,13 @@ namespace ToxicDepths
         {
             movement = GetComponent<PlayerMovement>();
             mining = GetComponent<PlayerMining>();
+            scanner = GetComponent<IndustrialScanner>();
             placement = GetComponent<ShredderPlacement>();
         }
 
         private void Start()
         {
+            LoadDynamite();
             var shredder = placement.ShredderPrefab;
             if (shredder != null)
             {
@@ -85,6 +107,20 @@ namespace ToxicDepths
             emeralds = startingEmeralds;
             stones = 0;
             RefreshOutputSlots();
+        }
+
+        private void LoadDynamite()
+        {
+            var item = Resources.Load<GameObject>("Sepp/Dynamite");
+            if (item == null || !item.TryGetComponent(out Dynamite dynamite) ||
+                !item.TryGetComponent(out dynamitePrefab) || !item.TryGetComponent<BoxCollider>(out _))
+            {
+                Debug.LogError("Sepp/Dynamite requires a prefab with Dynamite, Rigidbody and BoxCollider.", this);
+                return;
+            }
+
+            dynamiteIcon = dynamite.HotbarIcon;
+            if (dynamiteIcon == null) Debug.LogError("Sepp/Dynamite is missing its hotbar icon.", item);
         }
 
         private void Update()
@@ -107,8 +143,10 @@ namespace ToxicDepths
             {
                 if (keyboard == null) return;
                 if (keyboard.bKey.wasPressedThisFrame || keyboard.escapeKey.wasPressedThisFrame) SetOpen(false);
-                else if (keyboard.digit2Key.wasPressedThisFrame) TryBuy(Upgrade.Motor);
-                else if (keyboard.digit3Key.wasPressedThisFrame) TryBuy(Upgrade.Pickaxe);
+                else if (keyboard.digit2Key.wasPressedThisFrame) TryBuy(Offer.Motor);
+                else if (keyboard.digit3Key.wasPressedThisFrame) TryBuy(Offer.Pickaxe);
+                else if (keyboard.digit4Key.wasPressedThisFrame) TryBuy(Offer.Scanner);
+                else if (keyboard.digit5Key.wasPressedThisFrame) TryBuy(Offer.Dynamite);
                 return;
             }
 
@@ -152,11 +190,19 @@ namespace ToxicDepths
             if (ItemDropPhysics.TryGetPose(camera, new Bounds(box.center, box.size), out Pose pose))
             {
                 var item = Instantiate(output, pose.position, pose.rotation);
-                item.GetComponent<ShredderOutputPickup>().ThrownBy = this;
+                if (item.TryGetComponent(out ShredderOutputPickup product)) product.ThrownBy = this;
                 ItemDropPhysics.Launch(item, camera, speed, charge);
+                if (output == dynamitePrefab)
+                {
+                    mining.PlayDynamiteThrow();
+                    dynamiteCount--;
+                    RefreshOutputSlots();
+                    return true;
+                }
             }
             else
             {
+                if (output == dynamitePrefab) return false;
                 // At arm's length the counter can occupy the normal release position.
                 if (!mining.TryAim(out var hit) || hit.distance > 0.9f + box.size.z * 0.5f ||
                     !hit.collider.TryGetComponent(out OreBuyer buyer) || !buyer.isActiveAndEnabled) return false;
@@ -182,6 +228,8 @@ namespace ToxicDepths
             };
             saleBalance += price;
             earnedCoins += price;
+            if (kind == ShredderOutputPickup.Kind.Emerald || kind == ShredderOutputPickup.Kind.Ruby)
+                oresSold++;
             if (currencyCount != null) currencyCount.SetAmount(saleBalance);
 
             if (earnedCoins >= demoWinCoins)
@@ -210,8 +258,8 @@ namespace ToxicDepths
 
         private void RefreshOffers(string feedback = null)
         {
-            market?.UpdateShop(saleBalance, earnedCoins, demoWinCoins,
-                placement.HasUpgradedMotor, placement.HasShredderInInventory, mining, feedback);
+            market?.UpdateShop(this, saleBalance, earnedCoins, demoWinCoins,
+                placement.HasUpgradedMotor, placement.HasShredderInInventory, mining, scanner, feedback);
         }
 
         private void ShowWin()
@@ -229,25 +277,48 @@ namespace ToxicDepths
 
         private void ReturnToMainMenu() => SceneManager.LoadScene("MainMenu");
 
-        private void TryBuy(Upgrade upgrade)
+        private void TryBuy(Offer offer)
         {
             if (!isOpen) return;
-            bool motor = upgrade == Upgrade.Motor;
-            if (motor ? placement.HasUpgradedMotor : mining.NextPickaxe == null) return;
-
-            if (motor && !placement.HasShredderInInventory)
+            int remaining = RequiredSales(offer) - oresSold;
+            if (remaining > 0)
             {
-                RefreshOffers("Bring einen Schredder im Inventar mit.");
+                RefreshOffers(remaining == 1 ? "Verkaufe noch einen Smaragd oder Rubin." :
+                    $"Verkaufe noch {remaining} Erze (Smaragde oder Rubine).");
                 return;
             }
-
-            if (!motor && !mining.HasPickaxe)
+            int price;
+            switch (offer)
             {
-                RefreshOffers("Bring deine Spitzhacke zum Aufrüsten mit.");
-                return;
+                case Offer.Motor:
+                    if (placement.HasUpgradedMotor) return;
+                    if (!placement.HasShredderInInventory)
+                    {
+                        RefreshOffers("Bring einen Schredder im Inventar mit.");
+                        return;
+                    }
+                    price = MotorPrice;
+                    break;
+                case Offer.Pickaxe:
+                    if (mining.NextPickaxe == null) return;
+                    if (!mining.HasPickaxe)
+                    {
+                        RefreshOffers("Bring deine Spitzhacke zum Aufrüsten mit.");
+                        return;
+                    }
+                    price = PickaxePrice;
+                    break;
+                case Offer.Scanner:
+                    if (scanner == null || !scanner.CanUpgradeScanner) return;
+                    price = ScannerPrice;
+                    break;
+                case Offer.Dynamite:
+                    if (!CanStockDynamite) return;
+                    price = DynamitePrice;
+                    break;
+                default:
+                    return;
             }
-
-            int price = motor ? MotorPrice : PickaxePrice;
             if (saleBalance < price)
             {
                 int missing = price - saleBalance;
@@ -255,11 +326,32 @@ namespace ToxicDepths
                 return;
             }
 
-            if (motor) placement.UpgradeMotor();
-            else if (!mining.TryUpgradePickaxe()) return;
+            string feedback;
+            switch (offer)
+            {
+                case Offer.Motor:
+                    placement.UpgradeMotor();
+                    feedback = "Der neue Motor läuft!";
+                    break;
+                case Offer.Pickaxe:
+                    if (!mining.TryUpgradePickaxe()) return;
+                    feedback = $"Deine neue Spitzhacke: {mining.PickaxeName}.";
+                    break;
+                case Offer.Scanner:
+                    scanner.UpgradeScanner();
+                    feedback = "Enhanced Scanner ausgerüstet!";
+                    break;
+                case Offer.Dynamite:
+                    dynamiteCount++;
+                    RefreshOutputSlots();
+                    feedback = $"Dynamit im Inventar ×{dynamiteCount}. Zum Werfen Q halten und loslassen.";
+                    break;
+                default:
+                    return;
+            }
             saleBalance -= price;
             if (currencyCount != null) currencyCount.SetAmount(saleBalance);
-            RefreshOffers(motor ? "Der neue Motor läuft!" : $"Deine neue Spitzhacke: {mining.PickaxeName}.");
+            RefreshOffers(feedback);
         }
 
         private void RefreshOutputSlots()
@@ -269,6 +361,7 @@ namespace ToxicDepths
             hotbar.SetSlot(EmeraldItem, emeraldIcon, emeralds);
             hotbar.SetSlot(StoneItem, stoneIcon, stones);
             hotbar.SetSlot(RubyItem, rubyIcon, rubies);
+            hotbar.SetSlot(DynamiteItem, dynamiteIcon, dynamiteCount);
         }
 
         private void OnDestroy()

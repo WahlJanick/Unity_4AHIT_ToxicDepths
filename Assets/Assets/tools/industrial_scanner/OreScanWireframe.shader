@@ -6,7 +6,6 @@ Shader "Toxic Depths/Ore Scan Wireframe"
         _LineWidth ("Line Width (Pixels)", Range(0.5, 3)) = 1.1
         [PerRendererData] _Sweep ("Sweep", Vector) = (0, 1, 0, 0)
         [PerRendererData] _Opacity ("Opacity", Range(0, 1)) = 1
-        [PerRendererData] _Impact ("Beam Impact", Vector) = (0, 0, 0, 0)
     }
 
     SubShader
@@ -30,8 +29,6 @@ Shader "Toxic Depths/Ore Scan Wireframe"
                 float4 _Tint;
                 float _LineWidth;
                 float _Opacity;
-                float4 _Impact;
-                float4x4 _WorldToBeam;
             CBUFFER_END
 
             struct Attributes
@@ -45,7 +42,6 @@ Shader "Toxic Depths/Ore Scan Wireframe"
                 float4 positionCS : SV_POSITION;
                 float3 barycentric : TEXCOORD0;
                 float height : TEXCOORD1;
-                float3 positionWS : TEXCOORD2;
             };
 
             Varyings Vert(Attributes input)
@@ -54,7 +50,6 @@ Shader "Toxic Depths/Ore Scan Wireframe"
                 float3 positionWS = TransformObjectToWorld(input.positionOS);
                 output.positionCS = TransformWorldToHClip(positionWS);
                 output.height = (positionWS.y - _Sweep.x) * _Sweep.y;
-                output.positionWS = positionWS;
                 output.barycentric = input.tangentOS.xyz;
                 return output;
             }
@@ -71,12 +66,6 @@ Shader "Toxic Depths/Ore Scan Wireframe"
                 float scanLine = (1 - smoothstep(0.003, 0.024, abs(cutoff))) * (1 - complete);
                 float alpha = saturate(wire * max(revealed, complete) * (0.46 + _Sweep.w * 0.43)
                     + scanLine * 0.64) * _Opacity;
-                float3 beam = mul(_WorldToBeam, float4(input.positionWS, 1)).xyz;
-                float square = max(abs(beam.x), abs(beam.y));
-                float depth = abs(beam.z - _Impact.z) * _Impact.y;
-                float footprint = _Impact.x * (1 - smoothstep(0.32, 0.5, square)) *
-                    (1 - smoothstep(0.10, 1, depth));
-                alpha += (1 - alpha) * footprint * (0.20 + wire * 0.23);
                 return float4(_Tint.rgb * (1.35 + scanLine * 0.8 + _Sweep.w * 1.1), alpha);
             }
             ENDHLSL

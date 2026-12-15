@@ -15,8 +15,8 @@ namespace ToxicDepths
     {
         private const float FloorClearance = 0.015f;
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
-        private static readonly Color ValidColor = new Color(0.30f, 0.95f, 0.62f, 0.44f);
-        private static readonly Color BlockedColor = new Color(1f, 0.27f, 0.22f, 0.44f);
+        private static readonly Color ValidColor = new Color(0.30f, 0.95f, 0.62f, 0.30f);
+        private static readonly Color BlockedColor = new Color(1f, 0.27f, 0.22f, 0.26f);
 
         [SerializeField] private Camera playerCamera;
         [SerializeField] private HotbarController hotbar;
@@ -32,6 +32,7 @@ namespace ToxicDepths
         private BoxCollider footprint;
         private GameObject preview;
         private Renderer[] previewRenderers;
+        private LineRenderer previewOutline;
         private MaterialPropertyBlock previewColor;
         private float rotationOffset;
         private int lastSelectedSlot = -1;
@@ -106,16 +107,12 @@ namespace ToxicDepths
 
         private void UpdatePreview()
         {
-            bool hasFloor = TryGetFloorPose(out Pose pose);
-            if (!hasFloor)
+            if (!TryGetFloorPose(out Pose pose))
             {
-                Vector3 facing = Vector3.ProjectOnPlane(-playerCamera.transform.forward, Vector3.up);
-                if (facing.sqrMagnitude < 0.001f) facing = transform.forward;
-                pose = new Pose(playerCamera.transform.position + playerCamera.transform.forward * 2.2f -
-                    Vector3.up * footprint.center.y,
-                    Quaternion.AngleAxis(rotationOffset, Vector3.up) * Quaternion.LookRotation(facing));
+                HidePreview();
+                return;
             }
-            ShowPreview(pose, hasFloor && CanPlaceAt(pose));
+            ShowPreview(pose, CanPlaceAt(pose));
         }
 
         internal bool TryPlaceSelected()
@@ -241,12 +238,43 @@ namespace ToxicDepths
                     renderer.receiveShadows = false;
                 }
                 previewColor = new MaterialPropertyBlock();
+                previewOutline = CreateOutline();
             }
 
             preview.transform.SetPositionAndRotation(pose.position, pose.rotation);
-            previewColor.SetColor(BaseColor, canPlace ? ValidColor : BlockedColor);
+            Color tint = canPlace ? ValidColor : BlockedColor;
+            previewColor.SetColor(BaseColor, tint);
             foreach (var renderer in previewRenderers) renderer.SetPropertyBlock(previewColor);
+            tint.a = 0.95f;
+            previewColor.SetColor(BaseColor, tint);
+            previewOutline.SetPropertyBlock(previewColor);
             preview.SetActive(true);
+        }
+
+        private LineRenderer CreateOutline()
+        {
+            var line = new GameObject("Placement Footprint").AddComponent<LineRenderer>();
+            line.transform.SetParent(preview.transform, false);
+            Vector3 half = footprint.size * 0.5f;
+            line.transform.localPosition = footprint.center + Vector3.up * (0.025f - half.y);
+            line.sharedMaterial = previewMaterial;
+            line.useWorldSpace = false;
+            line.loop = true;
+            line.widthMultiplier = 0.032f;
+            line.numCornerVertices = 3;
+            line.shadowCastingMode = ShadowCastingMode.Off;
+            line.receiveShadows = false;
+
+            // The raised point on the front edge follows the outlet's local +Z direction.
+            float x = half.x + 0.035f;
+            float z = half.z + 0.035f;
+            Vector3[] points = {
+                new(-x, 0f, -z), new(-x, 0f, z), new(-0.15f, 0f, z),
+                new(0f, 0f, z + 0.19f), new(0.15f, 0f, z), new(x, 0f, z), new(x, 0f, -z)
+            };
+            line.positionCount = points.Length;
+            line.SetPositions(points);
+            return line;
         }
 
         private void HidePreview()
