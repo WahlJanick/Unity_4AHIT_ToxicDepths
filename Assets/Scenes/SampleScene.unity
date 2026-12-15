@@ -2870,7 +2870,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ToxicDepths.ShredderShop
   startingEmeralds: 0
-  demoWinCoins: 50
+  exitFee: 50
   emeraldIcon: {fileID: 21300000, guid: 539017c13f8dbc7439576dd331631745, type: 3}
   stoneIcon: {fileID: 21300000, guid: e613e98da5faf2a4fb1a9fb2ba52f52c, type: 3}
   rubyIcon: {fileID: 21300000, guid: 490e032b3a78f164b8ea69b1850afc4c, type: 3}
@@ -3557,7 +3557,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3434042474382041093, guid: e1c46665be7de324d8b73ce080537505, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 6.9
+      value: 8.78
       objectReference: {fileID: 0}
     - target: {fileID: 3434042474382041093, guid: e1c46665be7de324d8b73ce080537505, type: 3}
       propertyPath: m_LocalPosition.y
@@ -3565,7 +3565,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3434042474382041093, guid: e1c46665be7de324d8b73ce080537505, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -6.05
+      value: -5.59
       objectReference: {fileID: 0}
     - target: {fileID: 3434042474382041093, guid: e1c46665be7de324d8b73ce080537505, type: 3}
       propertyPath: m_LocalRotation.w
@@ -3592,6 +3592,63 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: e1c46665be7de324d8b73ce080537505, type: 3}
+--- !u!1001 &5232873108502801903
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 5421467120910669954, guid: ceb2173c5def6b343b492bb8f7a2ee82, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 7.23
+      objectReference: {fileID: 0}
+    - target: {fileID: 5421467120910669954, guid: ceb2173c5def6b343b492bb8f7a2ee82, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.699
+      objectReference: {fileID: 0}
+    - target: {fileID: 5421467120910669954, guid: ceb2173c5def6b343b492bb8f7a2ee82, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -7.99
+      objectReference: {fileID: 0}
+    - target: {fileID: 5421467120910669954, guid: ceb2173c5def6b343b492bb8f7a2ee82, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.29237178
+      objectReference: {fileID: 0}
+    - target: {fileID: 5421467120910669954, guid: ceb2173c5def6b343b492bb8f7a2ee82, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5421467120910669954, guid: ceb2173c5def6b343b492bb8f7a2ee82, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.9563047
+      objectReference: {fileID: 0}
+    - target: {fileID: 5421467120910669954, guid: ceb2173c5def6b343b492bb8f7a2ee82, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5421467120910669954, guid: ceb2173c5def6b343b492bb8f7a2ee82, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5421467120910669954, guid: ceb2173c5def6b343b492bb8f7a2ee82, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 146
+      objectReference: {fileID: 0}
+    - target: {fileID: 5421467120910669954, guid: ceb2173c5def6b343b492bb8f7a2ee82, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6922782579899715410, guid: ceb2173c5def6b343b492bb8f7a2ee82, type: 3}
+      propertyPath: m_Name
+      value: Thomas Exit
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: ceb2173c5def6b343b492bb8f7a2ee82, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -3617,3 +3674,4 @@ SceneRoots:
   - {fileID: 9000001000}
   - {fileID: 9000001100}
   - {fileID: 9000001200}
+  - {fileID: 5232873108502801903}

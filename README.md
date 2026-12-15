@@ -4,7 +4,7 @@
 
 **Toxic Depths** ist ein 3D-First-Person-Mining-Abenteuer, das mit **Unity und C#** entwickelt wird. Im Mittelpunkt stehen Erkundung, Ressourcenmanagement und Überleben.
 
-Tief unter der Erde befindet sich eine gefährliche Mine voller wertvoller Erze. Der Spieler muss im Auftrag seines Arbeitgebers eine bestimmte **Quote** erfüllen. Erst wenn genügend wertvolle Rohstoffe gesammelt wurden, darf er die Mine wieder verlassen.
+Tief unter der Erde befindet sich eine gefährliche Mine voller wertvoller Erze. Thomas bewacht den einzigen Ausgang. Er lässt den Spieler für **50 Münzen** passieren.
 
 ## Die Spielidee
 
@@ -23,9 +23,9 @@ Die wichtigsten Spielmechaniken umfassen:
 - **Ressourcenmanagement:** Energie und Stamina müssen während der Erkundung sinnvoll eingesetzt werden.
 - **Handelssystem:** Interaktion mit einem NPC zum Kaufen und Verkaufen von Gegenständen.
 - **Inventar und Hotbar:** Verwaltung und Nutzung von Items über eine Hotbar mit sechs Slots.
-- **Quotensystem:** Sammeln ausreichend wertvoller Ressourcen, um die Mine verlassen zu dürfen.
+- **Ausgang** – Thomas öffnet den gesperrten Tunnel gegen Bezahlung.
 
-Das HUD informiert den Spieler über wichtige Werte wie Energie, Stamina, Geld und den aktuellen Quotenfortschritt. Ein dynamisches Fadenkreuz unterstützt die Interaktion mit der Spielwelt.
+Das HUD informiert den Spieler über wichtige Werte wie Energie, Stamina und Geld. Ein dynamisches Fadenkreuz unterstützt die Interaktion mit der Spielwelt.
 
 ### Energie und Stamina
 
@@ -86,11 +86,11 @@ Das Projekt wird von **Janick Wahl und Michael Windhager** gemeinsam entwickelt.
 
 ## Spielziel
 
-Das Hauptziel besteht darin, die vorgegebene **Quote zu erfüllen und die Mine lebendig zu verlassen**.
+Verkaufe Rohstoffe bei Sepp und spare **50 Münzen** für den Ausgang. Einkäufe reduzieren dein verfügbares Guthaben. Den Preis kannst du in der Spielszene am Spieler unter `ShredderShop → Exit Fee` einstellen.
 
-Dabei muss der Spieler selbst entscheiden, wie lange er weiter nach Rohstoffen sucht und wann eine Rückkehr sinnvoller ist.
+Visiere Thomas oder das Tor am schmalen Tunnel an und drücke **E**. Thomas zeigt dir, wie viele Münzen noch fehlen. Mit **Esc** kannst du das Gespräch ohne Zahlung beenden.
 
-Sinkt seine Energie auf null oder scheitert er durch eine Vergiftung, verliert er das Spiel. Gelingt es ihm hingegen, die Quote zu erfüllen und sicher zurückzukehren, gewinnt er.
+Nach der Zahlung leuchtet das Tor grün. Geh durch den Tunnel, um die Runde zu gewinnen. Bei einem Neustart ist der Ausgang wieder gesperrt.
 
 ## Atmosphäre und Gestaltung
 
