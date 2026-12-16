@@ -1,0 +1,168 @@
+.menu {
+    --accent: #c2f581;
+    --ink: #10251e;
+    --light: #f3f5e9;
+    --muted: #abc0bc;
+    --line: rgba(165, 208, 192, 0.18);
+    position: absolute;
+    top: 0; bottom: 0; left: 0; right: 0;
+    justify-content: center;
+    align-items: flex-start;
+    padding-left: 7%;
+    color: var(--light);
+    font-size: 18px;
+}
+.menu.paused { background-color: rgba(4, 13, 17, 0.54); }
+.shade { position: absolute; top: 0; bottom: 0; left: 0; width: 65%; }
+.content { align-items: flex-start; }
+.menu Label { margin: 0; padding: 0; }
+.menu Button {
+    margin: 0;
+    padding: 0;
+    border-radius: 4px;
+    border-width: 1px;
+    border-color: var(--line);
+    background-color: #192b30;
+    background-image: none;
+    color: var(--light);
+    -unity-font-style: bold;
+    font-size: 16px;
+    transition-property: background-color, border-color, color, translate;
+    transition-duration: 90ms;
+}
+.menu Button:hover { background-color: #304941; color: var(--accent); }
+.menu Button:focus { border-color: var(--accent); }
+.menu Button:active { background-color: #42604c; }
+
+.game-logo {
+    background-image: url("ToxicDepthsLogo.png");
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    width: 444px;
+    height: 194px;
+    margin-left: -68px;
+    margin-bottom: 36px;
+}
+.narrow .game-logo {
+    width: 368px;
+    height: 160px;
+    margin-left: -30px;
+}
+.menu .version {
+    position: absolute;
+    bottom: 28px;
+    left: 7%;
+    color: var(--muted);
+    font-size: 14px;
+    letter-spacing: 2px;
+}
+.menu .action {
+    width: 308px;
+    height: 54px;
+    margin-bottom: 10px;
+    padding-left: 22px;
+    background-color: rgba(16, 33, 38, 0.91);
+    -unity-text-align: middle-left;
+    font-size: 21px;
+}
+.menu .action:hover { translate: 5px 0; border-color: var(--accent); }
+.arrow {
+    position: absolute;
+    right: 24px; top: 50%; margin-top: -5px;
+    width: 10px; height: 10px;
+    border-top-width: 2px; border-right-width: 2px;
+    border-color: var(--muted);
+    rotate: 45deg;
+}
+.menu .primary {
+    background-color: var(--accent);
+    color: var(--ink);
+    height: 62px;
+    margin-bottom: 17px;
+}
+.menu .primary .arrow { border-color: var(--ink); }
+.menu .primary:hover { background-color: #ddffad; color: var(--ink); }
+.menu .primary:focus { border-color: #efffd3; }
+.menu .heading {
+    font-size: 40px;
+    letter-spacing: 1px;
+    -unity-font-style: bold;
+    margin-bottom: 24px;
+}
+.menu .description { font-size: 20px; margin-bottom: 32px; }
+.menu .credit { color: var(--accent); -unity-font-style: bold; margin-bottom: 4px; }
+.track { width: 308px; height: 6px; background-color: #284042; }
+.progress { height: 100%; width: 0; background-color: var(--accent); }
+
+.settings {
+    width: 564px;
+    background-color: rgba(10, 24, 29, 0.96);
+    padding: 26px 30px;
+    border-top-color: var(--accent);
+    border-top-width: 3px;
+    border-radius: 4px;
+}
+.settings .heading { font-size: 34px; margin-bottom: 18px; }
+.tabs, .choices, .settings-footer, .key-row, .setting-row {
+    flex-direction: row;
+    align-items: center;
+}
+.menu .tab, .menu .option { flex-grow: 1; flex-basis: 0; }
+.menu .tab {
+    background-color: transparent;
+    height: 44px;
+    border-radius: 0;
+    border-width: 0;
+    border-bottom-width: 2px;
+    color: var(--muted);
+    font-size: 17px;
+}
+.menu .tab.selected { color: var(--accent); border-bottom-color: var(--accent); }
+.menu .tab:focus, .menu .tab:hover { background-color: #1c3435; color: var(--light); }
+.settings-body { height: 370px; padding-top: 12px; }
+.setting-row, .key-row {
+    height: 56px;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--line);
+}
+.menu .setting-row:disabled { opacity: 0.45; }
+.menu .caption { flex-grow: 1; font-size: 17px; }
+.choices { width: 264px; }
+.menu .option { height: 34px; margin-left: 4px; font-size: 15px; }
+.menu .option.selected { color: var(--accent); background-color: #2a4739; border-color: #70a066; }
+.menu .option:focus { border-color: #f1ffe2; }
+.menu .option:hover { background-color: #395a4c; }
+.menu .note { color: var(--muted); font-size: 14px; white-space: normal; }
+.settings-body .note { margin-top: 9px; margin-bottom: 6px; }
+.menu .key-row { height: 38px; }
+.menu .key { color: var(--accent); font-size: 16px; -unity-font-style: bold; }
+.settings-footer { justify-content: space-between; margin-top: 12px; }
+.menu .back { height: 42px; width: 124px; }
+.menu .readout {
+    width: 64px;
+    color: var(--accent);
+    -unity-font-style: bold;
+    -unity-text-align: middle-right;
+    font-size: 17px;
+}
+.setting-row SliderInt {
+    width: 196px;
+    margin: 0;
+    height: 36px;
+}
+.setting-row .unity-base-slider__tracker {
+    height: 5px;
+    background-color: #4a6563;
+    border-width: 0;
+    border-radius: 3px;
+}
+.setting-row .unity-base-slider__dragger {
+    width: 16px; height: 16px; translate: 0 3px;
+    border-width: 0;
+    border-radius: 8px;
+    background-color: var(--accent);
+}
+.setting-row .unity-base-slider__dragger-border { border-width: 0; }
+.setting-row SliderInt:focus .unity-base-slider__tracker,
+.setting-row SliderInt:hover .unity-base-slider__tracker { background-color: #96b690; }

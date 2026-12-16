@@ -1,9 +1,9 @@
 Label { margin: 0; padding: 0; color: #f4efde; }
 Button { margin: 0; border-width: 0; -unity-font-style: bold; }
 .shade { position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgba(12, 19, 17, 0.67); }
-.ledger { width: 568px; max-width: 95%; padding: 21px 24px 16px 24px; background-color: #192923; border-radius: 14px; border-width: 1px; border-color: #69715b; border-top-color: #eac579; border-top-width: 3px; }
+.ledger { width: 568px; max-width: 95%; padding: 21px 24px 16px 24px; background-color: #111a14; border-radius: 0; border-width: 1px; border-color: #3b5c40; border-top-color: #1bca05; border-top-width: 3px; }
 .payment, .receipt { flex-direction: row; align-items: center; }
-.kicker { color: #edc47f; -unity-font-style: bold; font-size: 12px; letter-spacing: 2px; }
+.kicker { color: #a4d39c; -unity-font-style: bold; font-size: 12px; letter-spacing: 2px; }
 .title { -unity-font-style: bold; font-size: 35px; margin: 2px 0 0 0; }
 .icon { width: 20px; height: 20px; margin-right: 6px; -unity-background-scale-mode: scale-to-fit; }
 .coin-icon { background-image: url("../../Textures/UI/Coin.png"); }
@@ -148,19 +148,19 @@ Button { margin: 0; border-width: 0; -unity-font-style: bold; }
     white-space: normal;
 }
 
-.receipt { position: absolute; top: 7%; align-self: center; background-color: #20352c; padding: 9px 14px; border-radius: 8px; border-left-width: 3px; border-left-color: #e9c886; }
+.receipt { position: absolute; top: 7%; align-self: center; background-color: #17251b; padding: 9px 14px; border-radius: 0; border-left-width: 3px; border-left-color: #223b27; }
 .receipt-body { margin-right: 18px; }
 .reply { font-size: 16px; margin-top: 2px; }
 .payment { padding-left: 10px; border-left-width: 1px; border-left-color: #526450; }
-.payment Label { font-size: 19px; -unity-font-style: bold; color: #f2d58e; }
+.payment Label { font-size: 19px; -unity-font-style: bold; color: #c3dfc5; }
 .win-screen { display: none; background-color: rgba(9, 17, 13, 0.97); }
 .win-card { width: 480px; padding: 34px 24px 28px 24px; align-items: center; }
 .win-title { font-size: 42px; margin-top: 8px; white-space: normal; -unity-text-align: middle-center; }
-.win-earnings { flex-direction: row; align-items: center; margin: 18px 0 26px 0; padding: 10px 14px; background-color: #283c32; border-radius: 7px; }
-.win-earnings Label { font-size: 16px; color: #f2d58e; }
+.win-earnings { flex-direction: row; align-items: center; margin: 18px 0 26px 0; padding: 10px 14px; background-color: #1c2a20; border-radius: 0; }
+.win-earnings Label { font-size: 16px; color: #c3dfc5; }
 .win-actions { flex-direction: row; flex-wrap: wrap; justify-content: center; }
-.win-actions Button { min-height: 42px; margin: 4px; padding: 8px 16px; border-radius: 6px; font-size: 15px; }
-.win-restart { color: #243327; background-color: #e9c886; }
-.win-restart:hover, .win-restart:focus { background-color: #f7dd9d; }
+.win-actions Button { min-height: 42px; margin: 4px; padding: 8px 16px; border-radius: 0; font-size: 15px; }
+.win-restart { color: #ffffff; background-color: #223b27; }
+.win-restart:hover, .win-restart:focus { background-color: #31543a; }
 .win-menu { color: #d8e4d6; background-color: #32483d; }
 .win-menu:hover, .win-menu:focus { background-color: #466450; }

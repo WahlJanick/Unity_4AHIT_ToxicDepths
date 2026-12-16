@@ -11,8 +11,6 @@ namespace ToxicDepths.UI
         private const float BlackoutEnd = 1.10f;
         private const float RevealStart = BlackoutEnd + 0.16f;
         private const float RevealEnd = RevealStart + 0.50f;
-        private static readonly Color ButtonBackground = new Color(0.045f, 0.06f, 0.065f);
-        private static readonly Color Accent = new Color(0.40f, 0.94f, 0.66f);
 
         private CharacterController controller;
         private Transform view;
@@ -78,16 +76,18 @@ namespace ToxicDepths.UI
             title ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
             action ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 17 };
             title.fontSize = Mathf.Clamp(Screen.height / 12, 40, 84);
-            title.normal.textColor = new Color(1f, 1f, 1f, reveal);
+            var titleColor = ToxicTheme.Text;
+            titleColor.a = reveal;
+            title.normal.textColor = titleColor;
 
             float center = Screen.height * 0.48f;
             float width = Mathf.Min(240f, Screen.width * 0.8f);
             float left = (Screen.width - width) * 0.5f;
             GUI.Label(new Rect(0, center - 100f, Screen.width, 100f), "YOU LOSE", title);
 
-            if (DrawAction(new Rect(left, center + 20f, width, 44f), "Neustart", Accent, ButtonBackground, reveal))
+            if (DrawAction(new Rect(left, center + 20f, width, 44f), "Respawn", ToxicTheme.Surface, ToxicTheme.Text, reveal))
                 LoadScene(gameObject.scene.path);
-            else if (DrawAction(new Rect(left, center + 74f, width, 38f), "Hauptmenü", ButtonBackground, Color.white, reveal))
+            else if (DrawAction(new Rect(left, center + 74f, width, 38f), "Leave To Main Menu", ToxicTheme.Surface, ToxicTheme.Text, reveal))
                 LoadScene("MainMenu");
         }
 
@@ -142,8 +142,12 @@ namespace ToxicDepths.UI
         private bool DrawAction(Rect rect, string text, Color fill, Color foreground, float reveal)
         {
             if (rect.Contains(Event.current.mousePosition)) fill = Color.Lerp(fill, Color.white, 0.16f);
+            Color border = ToxicTheme.Accent;
+            border.a = reveal * 0.75f;
+            GUI.DrawTexture(rect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, border, 0f, 0f);
             fill.a = reveal;
-            GUI.DrawTexture(rect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, fill, 0f, 0f);
+            var inset = new Rect(rect.x + 1f, rect.y + 1f, rect.width - 2f, rect.height - 2f);
+            GUI.DrawTexture(inset, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, fill, 0f, 0f);
             foreground.a = reveal;
             action.normal.textColor = foreground;
             GUI.Label(rect, text, action);

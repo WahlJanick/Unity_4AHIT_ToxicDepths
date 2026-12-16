@@ -2,12 +2,15 @@
 using System.Collections;
 using UnityEngine.UI;
 using TMPro;
+using ToxicDepths;
 
 namespace SlimUI.ModernMenu{
 	public class UISettingsManager : MonoBehaviour {
 
 		public enum Platform {Desktop, Mobile};
 		public Platform platform;
+        [SerializeField] private bool toxicDepthsSettings;
+        [SerializeField] private TMP_Text fieldOfViewLabel;
 		// toggle buttons
 		[Header("MOBILE SETTINGS")]
 		public GameObject mobileSFXtext;
@@ -50,15 +53,10 @@ namespace SlimUI.ModernMenu{
 		public GameObject sensitivityYSlider;
 		public GameObject mouseSmoothSlider;
 
-		private float sliderValue = 0.0f;
-		private float sliderValueXSensitivity = 0.0f;
-		private float sliderValueYSensitivity = 0.0f;
-		private float sliderValueSmoothing = 0.0f;
-		
 
 		public void  Start (){
 			// check difficulty
-			if(PlayerPrefs.GetInt("NormalDifficulty") == 1){
+			if(toxicDepthsSettings ? !GameSettings.Hardcore : PlayerPrefs.GetInt("NormalDifficulty") == 1){
 				difficultynormaltextLINE.gameObject.SetActive(true);
 				difficultyhardcoretextLINE.gameObject.SetActive(false);
 			}
@@ -68,11 +66,25 @@ namespace SlimUI.ModernMenu{
 				difficultynormaltextLINE.gameObject.SetActive(false);
 			}
 
-			// check slider values
-			musicSlider.GetComponent<Slider>().value = PlayerPrefs.GetFloat("MusicVolume");
-			sensitivityXSlider.GetComponent<Slider>().value = PlayerPrefs.GetFloat("XSensitivity");
-			sensitivityYSlider.GetComponent<Slider>().value = PlayerPrefs.GetFloat("YSensitivity");
-			mouseSmoothSlider.GetComponent<Slider>().value = PlayerPrefs.GetFloat("MouseSmoothing");
+            if (toxicDepthsSettings)
+            {
+                musicSlider.GetComponent<Slider>().SetValueWithoutNotify(GameSettings.MasterVolume);
+                var fov = mouseSmoothSlider.GetComponent<Slider>();
+                fov.SetValueWithoutNotify(GameSettings.FieldOfView);
+                fov.onValueChanged.AddListener(_ => SensitivitySmoothing());
+                sensitivityXSlider.GetComponent<Slider>().onValueChanged.AddListener(_ => SensitivityXSlider());
+                sensitivityYSlider.GetComponent<Slider>().onValueChanged.AddListener(_ => SensitivityYSlider());
+                RefreshFieldOfViewLabel();
+                RefreshAntiAliasing();
+                cameraeffectstext.GetComponent<TMP_Text>().text = GameSettings.StatusEffects ? "on" : "off";
+            }
+            else
+            {
+                musicSlider.GetComponent<Slider>().SetValueWithoutNotify(PlayerPrefs.GetFloat("MusicVolume", 1f));
+                mouseSmoothSlider.GetComponent<Slider>().SetValueWithoutNotify(PlayerPrefs.GetFloat("MouseSmoothing"));
+            }
+            sensitivityXSlider.GetComponent<Slider>().SetValueWithoutNotify(PlayerPrefs.GetFloat("XSensitivity", GameSettings.DefaultSensitivity));
+            sensitivityYSlider.GetComponent<Slider>().SetValueWithoutNotify(PlayerPrefs.GetFloat("YSensitivity", GameSettings.DefaultSensitivity));
 
 			// check full screen
 			if(Screen.fullScreen == true){
@@ -83,7 +95,7 @@ namespace SlimUI.ModernMenu{
 			}
 
 			// check hud value
-			if(PlayerPrefs.GetInt("ShowHUD")==0){
+			if(PlayerPrefs.GetInt("ShowHUD", toxicDepthsSettings ? 1 : 0)==0){
 				showhudtext.GetComponent<TMP_Text>().text = "off";
 			}
 			else{
@@ -91,7 +103,7 @@ namespace SlimUI.ModernMenu{
 			}
 
 			// check tool tip value
-			if(PlayerPrefs.GetInt("ToolTips")==0){
+			if(PlayerPrefs.GetInt("ToolTips", toxicDepthsSettings ? 1 : 0)==0){
 				tooltipstext.GetComponent<TMP_Text>().text = "off";
 			}
 			else{
@@ -99,7 +111,7 @@ namespace SlimUI.ModernMenu{
 			}
 
 			// check shadow distance/enabled
-			if(platform == Platform.Desktop){
+			if(platform == Platform.Desktop && !toxicDepthsSettings){
 				if(PlayerPrefs.GetInt("Shadows") == 0){
 					QualitySettings.shadowCascades = 0;
 					QualitySettings.shadowDistance = 0;
@@ -179,19 +191,19 @@ namespace SlimUI.ModernMenu{
 			}
 
 			// check texture quality
-			if(PlayerPrefs.GetInt("Textures") == 0){
+			if(PlayerPrefs.GetInt("Textures", toxicDepthsSettings ? 2 : 0) == 0){
 				QualitySettings.globalTextureMipmapLimit = 2;
 				texturelowtextLINE.gameObject.SetActive(true);
 				texturemedtextLINE.gameObject.SetActive(false);
 				texturehightextLINE.gameObject.SetActive(false);
 			}
-			else if(PlayerPrefs.GetInt("Textures") == 1){
+			else if(PlayerPrefs.GetInt("Textures", toxicDepthsSettings ? 2 : 0) == 1){
 				QualitySettings.globalTextureMipmapLimit = 1;
 				texturelowtextLINE.gameObject.SetActive(false);
 				texturemedtextLINE.gameObject.SetActive(true);
 				texturehightextLINE.gameObject.SetActive(false);
 			}
-			else if(PlayerPrefs.GetInt("Textures") == 2){
+			else if(PlayerPrefs.GetInt("Textures", toxicDepthsSettings ? 2 : 0) == 2){
 				QualitySettings.globalTextureMipmapLimit = 0;
 				texturelowtextLINE.gameObject.SetActive(false);
 				texturemedtextLINE.gameObject.SetActive(false);
@@ -199,49 +211,82 @@ namespace SlimUI.ModernMenu{
 			}
 		}
 
-		public void Update (){
-			//sliderValue = musicSlider.GetComponent<Slider>().value;
-			sliderValueXSensitivity = sensitivityXSlider.GetComponent<Slider>().value;
-			sliderValueYSensitivity = sensitivityYSlider.GetComponent<Slider>().value;
-			sliderValueSmoothing = mouseSmoothSlider.GetComponent<Slider>().value;
-		}
-
 		public void FullScreen (){
-			Screen.fullScreen = !Screen.fullScreen;
+            bool fullscreen = !Screen.fullScreen;
+            Screen.fullScreen = fullscreen;
+            if (toxicDepthsSettings) PlayerPrefs.SetInt(GameSettings.FullScreenKey, fullscreen ? 1 : 0);
 
-			if(Screen.fullScreen == true){
+			if(fullscreen){
 				fullscreentext.GetComponent<TMP_Text>().text = "on";
 			}
-			else if(Screen.fullScreen == false){
+			else{
 				fullscreentext.GetComponent<TMP_Text>().text = "off";
 			}
 		}
 
-		public void MusicSlider (){
-			//PlayerPrefs.SetFloat("MusicVolume", sliderValue);
-			PlayerPrefs.SetFloat("MusicVolume", musicSlider.GetComponent<Slider>().value);
-		}
+        public void MusicSlider()
+        {
+            float value = musicSlider.GetComponent<Slider>().value;
+            if (toxicDepthsSettings)
+            {
+                PlayerPrefs.SetFloat(GameSettings.MasterVolumeKey, value);
+                AudioListener.volume = value;
+            }
+            else PlayerPrefs.SetFloat("MusicVolume", value);
+        }
 
-		public void SensitivityXSlider (){
-			PlayerPrefs.SetFloat("XSensitivity", sliderValueXSensitivity);
-		}
+        public void SensitivityXSlider() =>
+            PlayerPrefs.SetFloat("XSensitivity", sensitivityXSlider.GetComponent<Slider>().value);
 
-		public void SensitivityYSlider (){
-			PlayerPrefs.SetFloat("YSensitivity", sliderValueYSensitivity);
-		}
+        public void SensitivityYSlider() =>
+            PlayerPrefs.SetFloat("YSensitivity", sensitivityYSlider.GetComponent<Slider>().value);
 
-		public void SensitivitySmoothing (){
-			PlayerPrefs.SetFloat("MouseSmoothing", sliderValueSmoothing);
-			Debug.Log(PlayerPrefs.GetFloat("MouseSmoothing"));
-		}
+        public void SensitivitySmoothing()
+        {
+            float value = mouseSmoothSlider.GetComponent<Slider>().value;
+            if (toxicDepthsSettings)
+            {
+                PlayerPrefs.SetFloat(GameSettings.FieldOfViewKey, value);
+                RefreshFieldOfViewLabel();
+            }
+            else PlayerPrefs.SetFloat("MouseSmoothing", value);
+        }
+
+        private void RefreshFieldOfViewLabel()
+        {
+            if (fieldOfViewLabel != null) fieldOfViewLabel.text = $"field of view ({GameSettings.FieldOfView:0}°)";
+        }
+
+        public void AntiAliasingOff() => SetAntiAliasing(0);
+        public void AntiAliasingFxaa() => SetAntiAliasing(1);
+        public void AntiAliasingSmaa() => SetAntiAliasing(2);
+
+        private void SetAntiAliasing(int mode)
+        {
+            PlayerPrefs.SetInt(GameSettings.AntiAliasingKey, mode);
+            RefreshAntiAliasing();
+        }
+
+        private void RefreshAntiAliasing()
+        {
+            int mode = GameSettings.AntiAliasing;
+            aaofftextLINE.SetActive(mode == 0);
+            aa2xtextLINE.SetActive(mode == 1);
+            aa4xtextLINE.SetActive(mode == 2);
+        }
+
+        private void OnDisable()
+        {
+            if (toxicDepthsSettings) PlayerPrefs.Save();
+        }
 
 		// the playerprefs variable that is checked to enable hud while in game
 		public void ShowHUD (){
-			if(PlayerPrefs.GetInt("ShowHUD")==0){
+			if(PlayerPrefs.GetInt("ShowHUD", toxicDepthsSettings ? 1 : 0)==0){
 				PlayerPrefs.SetInt("ShowHUD",1);
 				showhudtext.GetComponent<TMP_Text>().text = "on";
 			}
-			else if(PlayerPrefs.GetInt("ShowHUD")==1){
+			else if(PlayerPrefs.GetInt("ShowHUD", toxicDepthsSettings ? 1 : 0)==1){
 				PlayerPrefs.SetInt("ShowHUD",0);
 				showhudtext.GetComponent<TMP_Text>().text = "off";
 			}
@@ -272,11 +317,11 @@ namespace SlimUI.ModernMenu{
 
 		// show tool tips like: 'How to Play' control pop ups
 		public void ToolTips (){
-			if(PlayerPrefs.GetInt("ToolTips")==0){
+			if(PlayerPrefs.GetInt("ToolTips", toxicDepthsSettings ? 1 : 0)==0){
 				PlayerPrefs.SetInt("ToolTips",1);
 				tooltipstext.GetComponent<TMP_Text>().text = "on";
 			}
-			else if(PlayerPrefs.GetInt("ToolTips")==1){
+			else if(PlayerPrefs.GetInt("ToolTips", toxicDepthsSettings ? 1 : 0)==1){
 				PlayerPrefs.SetInt("ToolTips",0);
 				tooltipstext.GetComponent<TMP_Text>().text = "off";
 			}
@@ -359,6 +404,7 @@ namespace SlimUI.ModernMenu{
 				QualitySettings.vSyncCount = 0;
 				vsynctext.GetComponent<TMP_Text>().text = "off";
 			}
+            if (toxicDepthsSettings) PlayerPrefs.SetInt(GameSettings.VSyncKey, QualitySettings.vSyncCount);
 		}
 
 		public void InvertMouse (){
@@ -395,11 +441,11 @@ namespace SlimUI.ModernMenu{
 		}
 
 		public void CameraEffects (){
-			if(PlayerPrefs.GetInt("CameraEffects")==0){
+			if(PlayerPrefs.GetInt("CameraEffects", toxicDepthsSettings ? 1 : 0)==0){
 				PlayerPrefs.SetInt("CameraEffects",1);
 				cameraeffectstext.GetComponent<TMP_Text>().text = "on";
 			}
-			else if(PlayerPrefs.GetInt("CameraEffects")==1){
+			else if(PlayerPrefs.GetInt("CameraEffects", toxicDepthsSettings ? 1 : 0)==1){
 				PlayerPrefs.SetInt("CameraEffects",0);
 				cameraeffectstext.GetComponent<TMP_Text>().text = "off";
 			}

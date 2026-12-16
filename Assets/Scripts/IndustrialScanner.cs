@@ -441,7 +441,7 @@ namespace ToxicDepths
 
         private void OnGUI()
         {
-            if (Event.current.type != EventType.Repaint) return;
+            if (Event.current.type != EventType.Repaint || !GameSettings.ShowHud) return;
             if (activeCount > 0) hud.DrawProgress(progress, activeCount, HasEnhancedScanner);
             else if (resultRemaining > 0f) hud.DrawResult();
             else if (Valid(hoveredScan)) hud.DrawHovered(hoveredScan.ScanName, hoveredScan.ReleasesPoison);

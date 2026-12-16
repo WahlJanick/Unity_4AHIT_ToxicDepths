@@ -41,7 +41,8 @@ namespace ToxicDepths
         private Vignette energyVignette;
         private PlayerVitalsState State => state ??= new PlayerVitalsState(
             maxStamina, maxEnergy, minimumStaminaFraction, sprintDrainPerSecond,
-            staminaRegenerationPerSecond, staminaRegenerationDelay, energyPerStamina,
+            staminaRegenerationPerSecond, staminaRegenerationDelay,
+            GameSettings.Hardcore ? energyPerStamina * 1.25f : energyPerStamina,
             sprintRecoveryFraction);
 
         public float Stamina => State.Stamina;
@@ -52,17 +53,37 @@ namespace ToxicDepths
         public bool IsPoisoned => State.IsPoisoned;
         public bool IsDefeated { get; private set; }
 
-        private void Start() => RefreshBars();
+        private bool statusEffects;
+        private float poisonDrain;
+
+        private void Start()
+        {
+            ApplyStatusEffectPreference();
+            poisonDrain = poisonEnergyPerSecond * (GameSettings.Hardcore ? 1.5f : 1f);
+            RefreshBars();
+        }
+
+        internal void ApplyStatusEffectPreference()
+        {
+            statusEffects = GameSettings.StatusEffects;
+            if (statusEffects) return;
+            if (poisonVolume != null) poisonVolume.weight = 0f;
+            if (!IsDefeated && energyVolume != null) energyVolume.weight = 0f;
+        }
 
         private void Update()
         {
             if (!IsDefeated && IsPoisoned)
             {
-                State.TickPoison(Time.deltaTime, poisonEnergyPerSecond);
+                State.TickPoison(Time.deltaTime, poisonDrain);
                 RefreshBars();
                 CheckDefeat();
             }
 
+            if (!statusEffects && !IsDefeated) return;
+
+            if (IsPoisoned && statusEffects && poisonVolume == null)
+                poisonVolume = CreateVignetteVolume("Poison Vignette", new Color(0.16f, 0.85f, 0.10f), 0.52f, 100f);
             if (poisonVolume != null)
                 poisonVolume.weight = Mathf.MoveTowards(poisonVolume.weight, IsPoisoned ? 1f : 0f, 6f * Time.deltaTime);
 
@@ -105,9 +126,6 @@ namespace ToxicDepths
                 RefreshBars();
                 CheckDefeat();
             }
-            if (poisonVolume != null) return;
-
-            poisonVolume = CreateVignetteVolume("Poison Vignette", new Color(0.16f, 0.85f, 0.10f), 0.52f, 100f);
         }
 
         private Volume CreateVignetteVolume(string name, Color tint, float intensity, float priority)

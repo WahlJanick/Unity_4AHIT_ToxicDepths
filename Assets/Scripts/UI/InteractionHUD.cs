@@ -15,18 +15,29 @@ namespace ToxicDepths.UI
         private PlayerMovement movement;
         private Canvas canvas;
         private RectTransform promptRect;
+        private bool showTooltips;
+        private bool showHud;
 
         private void OnEnable()
         {
             movement = playerMining != null ? playerMining.GetComponent<PlayerMovement>() : null;
             canvas = GetComponent<Canvas>();
             promptRect = pickupPrompt != null ? pickupPrompt.transform as RectTransform : null;
+            ApplyTooltipPreference();
             HideAll();
+        }
+
+        internal void ApplyTooltipPreference()
+        {
+            showHud = GameSettings.ShowHud;
+            showTooltips = GameSettings.ShowTooltips;
+            if (!showHud) HideAll();
+            if (!showTooltips) SetVisible(pickupPrompt, false);
         }
 
         private void LateUpdate()
         {
-            if (playerMining == null || !playerMining.isActiveAndEnabled ||
+            if (!showHud || playerMining == null || !playerMining.isActiveAndEnabled ||
                 movement == null || !movement.CanUseTools ||
                 !playerMining.TryAim(out RaycastHit hit))
             {
@@ -34,7 +45,7 @@ namespace ToxicDepths.UI
                 return;
             }
 
-            bool canPickUp = ShouldShowPickupPrompt(hit.collider);
+            bool canPickUp = showTooltips && ShouldShowPickupPrompt(hit.collider);
             SetVisible(pickupPrompt, canPickUp && PositionPrompt(hit.collider.bounds.center));
 
             var machine = Shredder.Find(hit.collider);

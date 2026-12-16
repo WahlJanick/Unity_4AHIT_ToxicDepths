@@ -47,11 +47,12 @@ namespace ToxicDepths.UI
 
         private void ApplyColor()
         {
-            if (fillImage != null) fillImage.color = fillColor;
+            Color activeFill = Application.isPlaying ? ToxicTheme.Accent : fillColor;
+            if (fillImage != null) fillImage.color = activeFill;
             if (detailImage == null) return;
 
-            Color highlights = Color.Lerp(fillColor, Color.white, 0.3f);
-            highlights.a = fillColor.a;
+            Color highlights = Color.Lerp(activeFill, Color.white, 0.3f);
+            highlights.a = activeFill.a;
             detailImage.color = highlights;
         }
 

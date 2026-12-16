@@ -5,8 +5,8 @@ namespace ToxicDepths.UI
 {
     internal sealed class OreScanHUD
     {
-        private static readonly Color Panel = new Color(0.035f, 0.055f, 0.045f, 0.92f);
-        private static readonly Color Green = new Color(0.44f, 1f, 0.20f);
+        private static Color Panel => new Color(ToxicTheme.Surface.r, ToxicTheme.Surface.g, ToxicTheme.Surface.b, 0.92f);
+        private static Color Green => ToxicTheme.Accent;
         private static readonly Color Blue = new Color(0.32f, 0.78f, 1f);
         private readonly Texture2D oreTypeIcon;
         private readonly Texture2D poisonIcon;

@@ -52,9 +52,13 @@ namespace ToxicDepths.UI
             root.pickingMode = PickingMode.Ignore;
             shade = root.Q("shade");
             receipt = root.Q("receipt");
+            receipt.style.borderLeftColor = ToxicTheme.Accent;
             receipt.pickingMode = PickingMode.Ignore;
             receipt.Query<VisualElement>().ForEach(element => element.pickingMode = PickingMode.Ignore);
             winScreen = root.Q("winScreen");
+            ToxicTheme.Apply(winScreen);
+            winScreen.Query<Button>().ForEach(ToxicTheme.StyleButton);
+            ToxicTheme.Outline(winScreen.Q(className: "win-card"), 0.62f);
             winTotal = root.Q<Label>("winTotal");
             toolsTab = root.Q<Button>("toolsTab");
             itemsTab = root.Q<Button>("itemsTab");
