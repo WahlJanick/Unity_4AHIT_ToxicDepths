@@ -112,6 +112,7 @@ namespace ToxicDepths.Mining
         public bool IsSwinging { get; private set; }
         public bool IsCarryingOre => heldOre != null;
         public bool HasPickaxe => hasPickaxe;
+        internal bool CanUpgradePickaxe => hasPickaxe && NextPickaxe != null && heldModel != null;
         internal Camera ViewCamera => playerCamera;
         internal DynamicCrosshair AimCrosshair => crosshair;
         internal float ThrowChargeTime => throwChargeTime;
@@ -422,7 +423,7 @@ namespace ToxicDepths.Mining
 
         internal bool TryUpgradePickaxe()
         {
-            if (!hasPickaxe || NextPickaxe == null || heldModel == null) return false;
+            if (!CanUpgradePickaxe) return false;
             EquipPickaxe(pickaxeTier + 1);
             return true;
         }

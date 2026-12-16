@@ -1,48 +1,57 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="MarketStyle.uss" />
-    <ui:VisualElement name="shade" class="shade">
-        <ui:VisualElement class="ledger">
+    <ui:VisualElement name="shade" class="shade shop-shade">
+        <ui:VisualElement class="ledger shop-card">
             <ui:VisualElement class="masthead">
-                <ui:VisualElement class="balances">
-                    <ui:VisualElement class="currency"><ui:VisualElement class="coin-icon icon" /><ui:Label name="coins" /></ui:VisualElement>
-                    <ui:Label name="goalProgress" class="goal-progress" />
-                </ui:VisualElement>
-                <ui:Button name="close" text="×" tooltip="Schließen (Esc)" class="close" />
+                <ui:Label text="Shop" class="title shop-title" />
+                <ui:Button name="close" text="×" class="close" />
             </ui:VisualElement>
-            <ui:Label text="Werkzeuge und Vorräte" class="section" />
-            <ui:VisualElement class="offers">
-                <ui:VisualElement class="offer left">
-                    <ui:VisualElement class="product"><ui:VisualElement class="machine" /><ui:VisualElement><ui:Label text="Schreddermotor" class="model" /><ui:Label text="Halbe Verarbeitungszeit" class="speed" /></ui:VisualElement></ui:VisualElement>
-                    <ui:Button name="buyMotor" class="buy"><ui:Label name="motorPrice" /><ui:Label text="2" class="key" /></ui:Button>
+            <ui:VisualElement class="shop-tabs">
+                <ui:Button name="toolsTab" text="Tools" class="shop-tab shop-tab--active" />
+                <ui:Button name="itemsTab" text="Items" class="shop-tab" />
+            </ui:VisualElement>
+            <ui:VisualElement name="toolsList" class="shop-list">
+                <ui:VisualElement class="shop-offer shop-offer--first">
+                    <ui:VisualElement class="offer-icon motor" picking-mode="Ignore" />
+                    <ui:Label text="Schreddermotor" class="offer-name" picking-mode="Ignore" />
+                    <ui:Button name="buyMotor" class="buy">
+                        <ui:VisualElement class="lock-icon" picking-mode="Ignore" />
+                        <ui:VisualElement class="coin-icon icon" picking-mode="Ignore" />
+                        <ui:Label class="offer-price" picking-mode="Ignore" />
+                    </ui:Button>
                 </ui:VisualElement>
-                <ui:VisualElement class="offer">
-                    <ui:VisualElement class="product"><ui:VisualElement name="pickaxeImage" class="machine pickaxe" /><ui:VisualElement><ui:Label text="Spitzhacke" class="speed" /><ui:Label name="pickaxeName" class="model" /><ui:Label name="pickaxeStats" class="speed" /></ui:VisualElement></ui:VisualElement>
-                    <ui:Button name="buyPickaxe" class="buy"><ui:Label name="pickaxePrice" /><ui:Label text="3" class="key" /></ui:Button>
+                <ui:VisualElement class="shop-offer">
+                    <ui:VisualElement name="pickaxeImage" class="offer-icon pickaxe" picking-mode="Ignore" />
+                    <ui:Label name="pickaxeName" text="Kupfer-Spitzhacke" class="offer-name" picking-mode="Ignore" />
+                    <ui:Button name="buyPickaxe" class="buy">
+                        <ui:VisualElement class="lock-icon" picking-mode="Ignore" />
+                        <ui:VisualElement class="coin-icon icon" picking-mode="Ignore" />
+                        <ui:Label class="offer-price" picking-mode="Ignore" />
+                    </ui:Button>
+                </ui:VisualElement>
+                <ui:VisualElement class="shop-offer">
+                    <ui:VisualElement class="offer-icon scanner" picking-mode="Ignore" />
+                    <ui:Label text="Enhanced Scanner" class="offer-name" picking-mode="Ignore" />
+                    <ui:Button name="buyScanner" class="buy">
+                        <ui:VisualElement class="lock-icon" picking-mode="Ignore" />
+                        <ui:VisualElement class="coin-icon icon" picking-mode="Ignore" />
+                        <ui:Label class="offer-price" picking-mode="Ignore" />
+                    </ui:Button>
                 </ui:VisualElement>
             </ui:VisualElement>
-            <ui:Label name="oreSales" class="sales" />
-            <ui:VisualElement class="offer wide-offer">
-                <ui:VisualElement class="machine scanner" />
-                <ui:VisualElement>
-                    <ui:Label text="Enhanced Scanner" class="model" />
-                    <ui:Label text="Breiteres und höheres Scanfeld" class="speed" />
-                    <ui:Label text="Scannt mehrere Erze gleichzeitig" class="speed" />
-                    <ui:Label name="scannerUnlock" class="unlock" />
+            <ui:VisualElement name="itemsList" class="shop-list shop-list--hidden">
+                <ui:VisualElement class="shop-offer shop-offer--first">
+                    <ui:VisualElement class="offer-icon dynamite" picking-mode="Ignore" />
+                    <ui:Label text="Dynamit" class="offer-name" picking-mode="Ignore" />
+                    <ui:Button name="buyDynamite" class="buy">
+                        <ui:VisualElement class="lock-icon" picking-mode="Ignore" />
+                        <ui:VisualElement class="coin-icon icon" picking-mode="Ignore" />
+                        <ui:Label class="offer-price" picking-mode="Ignore" />
+                    </ui:Button>
                 </ui:VisualElement>
-                <ui:Button name="buyScanner" class="buy"><ui:Label name="scannerPrice" /><ui:Label text="4" class="key" /></ui:Button>
             </ui:VisualElement>
-            <ui:VisualElement class="offer wide-offer">
-                <ui:VisualElement class="machine dynamite" />
-                <ui:VisualElement>
-                    <ui:Label text="Dynamit" class="model" />
-                    <ui:Label text="Einmalig · Q halten und loslassen" class="speed" />
-                    <ui:Label text="Mehr Schaden bei geringem Abstand" class="speed" />
-                    <ui:Label name="dynamiteUnlock" class="unlock" />
-                </ui:VisualElement>
-                <ui:Button name="buyDynamite" class="buy"><ui:Label name="dynamitePrice" /><ui:Label text="5" class="key" /></ui:Button>
-            </ui:VisualElement>
-            <ui:Label name="message" class="footnote" />
         </ui:VisualElement>
+        <ui:Label name="offerTooltip" class="offer-tooltip" picking-mode="Ignore" />
     </ui:VisualElement>
     <ui:VisualElement name="receipt" class="receipt">
         <ui:VisualElement class="receipt-body"><ui:Label text="SEPP" class="kicker" /><ui:Label name="reply" class="reply" /></ui:VisualElement>

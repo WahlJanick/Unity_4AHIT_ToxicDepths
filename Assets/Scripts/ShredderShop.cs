@@ -102,7 +102,7 @@ namespace ToxicDepths
                 stoneOutput = shredder.GetOutputPrefab(ShredderOutputPickup.Kind.Stone);
             }
 
-            market = new MarketView(transform, TryBuy, () => SetOpen(false), RestartRound, ReturnToMainMenu);
+            market = new MarketView(transform, mining.ViewCamera, TryBuy, () => SetOpen(false), RestartRound, ReturnToMainMenu);
             currencyCount = FindAnyObjectByType<CurrencyCount>();
             emeralds = startingEmeralds;
             stones = 0;
@@ -143,10 +143,10 @@ namespace ToxicDepths
             {
                 if (keyboard == null) return;
                 if (keyboard.bKey.wasPressedThisFrame || keyboard.escapeKey.wasPressedThisFrame) SetOpen(false);
-                else if (keyboard.digit2Key.wasPressedThisFrame) TryBuy(Offer.Motor);
-                else if (keyboard.digit3Key.wasPressedThisFrame) TryBuy(Offer.Pickaxe);
-                else if (keyboard.digit4Key.wasPressedThisFrame) TryBuy(Offer.Scanner);
-                else if (keyboard.digit5Key.wasPressedThisFrame) TryBuy(Offer.Dynamite);
+                else if (keyboard.digit2Key.wasPressedThisFrame) TryBuyFromShortcut(Offer.Motor);
+                else if (keyboard.digit3Key.wasPressedThisFrame) TryBuyFromShortcut(Offer.Pickaxe);
+                else if (keyboard.digit4Key.wasPressedThisFrame) TryBuyFromShortcut(Offer.Scanner);
+                else if (keyboard.digit5Key.wasPressedThisFrame) TryBuyFromShortcut(Offer.Dynamite);
                 return;
             }
 
@@ -256,11 +256,7 @@ namespace ToxicDepths
             movement.SetShopOpen(open);
         }
 
-        private void RefreshOffers(string feedback = null)
-        {
-            market?.UpdateShop(this, saleBalance, earnedCoins, demoWinCoins,
-                placement.HasUpgradedMotor, placement.HasShredderInInventory, mining, scanner, feedback);
-        }
+        private void RefreshOffers() => market?.UpdateShop(this, mining);
 
         private void ShowWin()
         {
@@ -277,81 +273,71 @@ namespace ToxicDepths
 
         private void ReturnToMainMenu() => SceneManager.LoadScene("MainMenu");
 
-        private void TryBuy(Offer offer)
+        internal static int GetPrice(Offer offer) => offer switch
         {
-            if (!isOpen) return;
+            Offer.Motor => MotorPrice,
+            Offer.Pickaxe => PickaxePrice,
+            Offer.Scanner => ScannerPrice,
+            Offer.Dynamite => DynamitePrice,
+            _ => throw new System.ArgumentOutOfRangeException(nameof(offer))
+        };
+
+        internal string GetPurchaseBlockReason(Offer offer)
+        {
             int remaining = RequiredSales(offer) - oresSold;
             if (remaining > 0)
-            {
-                RefreshOffers(remaining == 1 ? "Verkaufe noch einen Smaragd oder Rubin." :
-                    $"Verkaufe noch {remaining} Erze (Smaragde oder Rubine).");
-                return;
-            }
-            int price;
-            switch (offer)
-            {
-                case Offer.Motor:
-                    if (placement.HasUpgradedMotor) return;
-                    if (!placement.HasShredderInInventory)
-                    {
-                        RefreshOffers("Bring einen Schredder im Inventar mit.");
-                        return;
-                    }
-                    price = MotorPrice;
-                    break;
-                case Offer.Pickaxe:
-                    if (mining.NextPickaxe == null) return;
-                    if (!mining.HasPickaxe)
-                    {
-                        RefreshOffers("Bring deine Spitzhacke zum Aufrüsten mit.");
-                        return;
-                    }
-                    price = PickaxePrice;
-                    break;
-                case Offer.Scanner:
-                    if (scanner == null || !scanner.CanUpgradeScanner) return;
-                    price = ScannerPrice;
-                    break;
-                case Offer.Dynamite:
-                    if (!CanStockDynamite) return;
-                    price = DynamitePrice;
-                    break;
-                default:
-                    return;
-            }
-            if (saleBalance < price)
-            {
-                int missing = price - saleBalance;
-                RefreshOffers(missing == 1 ? "Dir fehlt noch eine Münze." : $"Dir fehlen noch {missing} Münzen.");
-                return;
-            }
+                return remaining == 1 ? "Verkaufe noch einen Smaragd oder Rubin." :
+                    $"Verkaufe noch {remaining} Erze (Smaragde oder Rubine).";
 
-            string feedback;
+            string reason = offer switch
+            {
+                Offer.Motor when placement.HasUpgradedMotor => "Bereits gekauft.",
+                Offer.Motor when !placement.HasShredderInInventory => "Bring einen Schredder im Inventar mit.",
+                Offer.Pickaxe when mining.NextPickaxe == null => "Höchste Stufe erreicht.",
+                Offer.Pickaxe when !mining.HasPickaxe => "Bring deine Spitzhacke zum Aufrüsten mit.",
+                Offer.Pickaxe when !mining.CanUpgradePickaxe => "Nicht verfügbar.",
+                Offer.Scanner when scanner != null && scanner.HasEnhancedScanner => "Bereits gekauft.",
+                Offer.Scanner when scanner == null || !scanner.CanUpgradeScanner => "Nicht verfügbar.",
+                Offer.Dynamite when !CanStockDynamite => "Nicht verfügbar.",
+                _ => null
+            };
+            if (reason != null) return reason;
+
+            int missing = GetPrice(offer) - saleBalance;
+            if (missing <= 0) return null;
+            return missing == 1 ? "Dir fehlt noch eine Münze." : $"Dir fehlen noch {missing} Münzen.";
+        }
+
+        private void TryBuyFromShortcut(Offer offer)
+        {
+            market.SelectTab(offer == Offer.Dynamite);
+            TryBuy(offer);
+        }
+
+        private void TryBuy(Offer offer)
+        {
+            if (!isOpen || GetPurchaseBlockReason(offer) != null) return;
+
             switch (offer)
             {
                 case Offer.Motor:
                     placement.UpgradeMotor();
-                    feedback = "Der neue Motor läuft!";
                     break;
                 case Offer.Pickaxe:
                     if (!mining.TryUpgradePickaxe()) return;
-                    feedback = $"Deine neue Spitzhacke: {mining.PickaxeName}.";
                     break;
                 case Offer.Scanner:
                     scanner.UpgradeScanner();
-                    feedback = "Enhanced Scanner ausgerüstet!";
                     break;
                 case Offer.Dynamite:
                     dynamiteCount++;
                     RefreshOutputSlots();
-                    feedback = $"Dynamit im Inventar ×{dynamiteCount}. Zum Werfen Q halten und loslassen.";
                     break;
-                default:
-                    return;
             }
-            saleBalance -= price;
+
+            saleBalance -= GetPrice(offer);
             if (currencyCount != null) currencyCount.SetAmount(saleBalance);
-            RefreshOffers(feedback);
+            RefreshOffers();
         }
 
         private void RefreshOutputSlots()
