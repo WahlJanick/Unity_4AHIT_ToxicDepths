@@ -25,7 +25,8 @@ namespace ToxicDepths
         internal const int DynamiteItem = 8;
 
         [SerializeField, Min(0)] private int startingEmeralds = 6;
-        [SerializeField, Min(1)] private int demoWinCoins = 20;
+        [UnityEngine.Serialization.FormerlySerializedAs("demoWinCoins")]
+        [SerializeField, Min(1)] private int exitFee = 50;
         [SerializeField, Min(0)] private int scannerUnlockSales = 3;
         [SerializeField, Min(0)] private int dynamiteUnlockSales = 2;
         [SerializeField] private Sprite emeraldIcon;
@@ -49,7 +50,9 @@ namespace ToxicDepths
         private int oresSold;
         private CurrencyCount currencyCount;
         private int saleBalance;
-        private int earnedCoins;
+        internal int Balance => saleBalance;
+        internal int ExitFee => exitFee;
+        internal bool ExitPaid { get; private set; }
         private float saleMessageUntil;
         private float timeScaleBeforeWin;
         private MarketView market;
@@ -104,6 +107,7 @@ namespace ToxicDepths
 
             market = new MarketView(transform, mining.ViewCamera, TryBuy, () => SetOpen(false), RestartRound, ReturnToMainMenu);
             currencyCount = FindAnyObjectByType<CurrencyCount>();
+            FindAnyObjectByType<ThomasExit>()?.Bind(movement, mining, this, market);
             emeralds = startingEmeralds;
             stones = 0;
             RefreshOutputSlots();
@@ -227,16 +231,9 @@ namespace ToxicDepths
                 _ => StoneSalePrice
             };
             saleBalance += price;
-            earnedCoins += price;
             if (kind == ShredderOutputPickup.Kind.Emerald || kind == ShredderOutputPickup.Kind.Ruby)
                 oresSold++;
             if (currencyCount != null) currencyCount.SetAmount(saleBalance);
-
-            if (earnedCoins >= demoWinCoins)
-            {
-                ShowWin();
-                return;
-            }
 
             RefreshOffers();
             if (!movement.IsInConversation && !isOpen)
@@ -258,15 +255,27 @@ namespace ToxicDepths
 
         private void RefreshOffers() => market?.UpdateShop(this, mining);
 
-        private void ShowWin()
+        internal bool TryPayExit()
         {
+            if (!isActiveAndEnabled || ExitPaid || HasWon || isOpen || saleBalance < exitFee) return false;
+
+            ExitPaid = true;
+            saleBalance -= exitFee;
+            if (currencyCount != null) currencyCount.SetAmount(saleBalance);
+            RefreshOffers();
+            return true;
+        }
+
+        internal void Escape()
+        {
+            if (!isActiveAndEnabled || !ExitPaid || HasWon || !movement.isActiveAndEnabled) return;
             HasWon = true;
             isOpen = false;
             saleMessageUntil = 0f;
             movement.SetShopOpen(true);
             timeScaleBeforeWin = Time.timeScale;
             Time.timeScale = 0f;
-            market.ShowWin(earnedCoins, demoWinCoins);
+            market.ShowWin(exitFee);
         }
 
         private void RestartRound() => SceneManager.LoadScene(gameObject.scene.buildIndex);

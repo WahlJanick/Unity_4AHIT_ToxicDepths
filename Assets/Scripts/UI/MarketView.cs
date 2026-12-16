@@ -15,6 +15,12 @@ namespace ToxicDepths.UI
         private readonly VisualElement shade;
         private readonly VisualElement receipt;
         private readonly VisualElement winScreen;
+        private readonly Label exitHint;
+        private readonly VisualElement exitDialogue;
+        private readonly Label exitLine;
+        private readonly Label exitBalance;
+        private readonly Button payExit;
+        private readonly Button leaveExit;
         private readonly Label winTotal;
         private readonly Button toolsTab;
         private readonly Button itemsTab;
@@ -59,6 +65,14 @@ namespace ToxicDepths.UI
             ToxicTheme.Apply(winScreen);
             winScreen.Query<Button>().ForEach(ToxicTheme.StyleButton);
             ToxicTheme.Outline(winScreen.Q(className: "win-card"), 0.62f);
+            exitHint = root.Q<Label>("exitHint");
+            exitDialogue = root.Q("exitDialogue");
+            exitLine = root.Q<Label>("exitLine");
+            exitBalance = root.Q<Label>("exitBalance");
+            payExit = root.Q<Button>("payExit");
+            leaveExit = root.Q<Button>("leaveExit");
+            ToxicTheme.Apply(exitDialogue);
+            exitDialogue.Query<Button>().ForEach(ToxicTheme.StyleButton);
             winTotal = root.Q<Label>("winTotal");
             toolsTab = root.Q<Button>("toolsTab");
             itemsTab = root.Q<Button>("itemsTab");
@@ -195,12 +209,45 @@ namespace ToxicDepths.UI
 
         internal void HideReceipt() => receipt.style.display = DisplayStyle.None;
 
-        internal void ShowWin(int earnedCoins, int goal)
+        internal void BindExit(Action pay, Action close)
+        {
+            payExit.clicked += pay;
+            leaveExit.clicked += close;
+        }
+
+        internal void SetExitHint(bool visible, bool paid)
+        {
+            exitHint.text = paid ? "Der Weg ist frei. Geh durch den Tunnel!" : "[E]  Mit Thomas sprechen";
+            exitHint.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        internal void ShowExitDialogue(int balance, int fee)
+        {
+            HideReceipt();
+            exitLine.text = $"Der Tunnel ist gesperrt. Zahl mir {fee} Münzen und du bist frei.";
+            int missing = fee - balance;
+            string status = missing switch
+            {
+                > 1 => $"Dir fehlen noch {missing} Münzen.",
+                1 => "Dir fehlt noch eine Münze.",
+                _ => $"Nach der Zahlung: {balance - fee}"
+            };
+            exitBalance.text = $"Guthaben: {balance}  ·  {status}";
+            payExit.text = $"{fee} Münzen zahlen";
+            payExit.SetEnabled(missing <= 0);
+            exitDialogue.style.display = DisplayStyle.Flex;
+            (missing > 0 ? leaveExit : payExit).Focus();
+        }
+
+        internal void HideExitDialogue() => exitDialogue.style.display = DisplayStyle.None;
+
+        internal void ShowWin(int exitFee)
         {
             SetOpen(false);
             HideReceipt();
-            winTotal.text = $"{earnedCoins} / {goal} Münzen verdient";
+            winTotal.text = $"{exitFee} Münzen an Thomas bezahlt";
             winScreen.style.display = DisplayStyle.Flex;
+            winScreen.schedule.Execute(() => winScreen.AddToClassList("escaped"));
         }
 
         internal void Dispose()

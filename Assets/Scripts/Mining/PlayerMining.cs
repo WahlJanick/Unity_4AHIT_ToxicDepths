@@ -355,8 +355,8 @@ namespace ToxicDepths.Mining
                 collider = greetingHit.collider;
             }
 
-            var frog = collider != null ? collider.GetComponentInParent<FrogGreeting>() : null;
-            return frog != null && frog.isActiveAndEnabled && frog.Show(playerCamera, movement);
+            var npc = collider != null ? collider.GetComponentInParent<IConversation>() : null;
+            return npc is MonoBehaviour { isActiveAndEnabled: true } && npc.Show(playerCamera, movement);
         }
 
         private void SetOutlinedOre(OreChunk chunk)

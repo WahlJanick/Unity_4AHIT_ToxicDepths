@@ -57,10 +57,25 @@
         <ui:VisualElement class="receipt-body"><ui:Label text="SEPP" class="kicker" /><ui:Label name="reply" class="reply" /></ui:VisualElement>
         <ui:VisualElement class="payment"><ui:VisualElement class="coin-icon icon" /><ui:Label name="income" /></ui:VisualElement>
     </ui:VisualElement>
+    <ui:Label name="exitHint" class="exit-hint" picking-mode="Ignore" />
+    <ui:VisualElement name="exitDialogue" class="exit-dialogue">
+        <ui:VisualElement class="exit-card">
+            <ui:Label text="THOMAS" class="exit-speaker" />
+            <ui:Label name="exitLine" class="exit-line" />
+            <ui:VisualElement class="exit-balance">
+                <ui:VisualElement class="coin-icon icon" />
+                <ui:Label name="exitBalance" />
+            </ui:VisualElement>
+            <ui:VisualElement class="exit-actions">
+                <ui:Button name="payExit" />
+                <ui:Button name="leaveExit" text="Zurück  [Esc]" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
     <ui:VisualElement name="winScreen" class="shade win-screen">
         <ui:VisualElement class="ledger win-card">
             <ui:Label text="TOXIC DEPTHS" class="kicker" />
-            <ui:Label text="Demo geschafft!" class="title win-title" />
+            <ui:Label text="Du bist frei!" class="title win-title" />
             <ui:VisualElement class="win-earnings">
                 <ui:VisualElement class="coin-icon icon" />
                 <ui:Label name="winTotal" />
