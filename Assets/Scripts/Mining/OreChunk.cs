@@ -6,11 +6,11 @@ using UnityEngine.SceneManagement;
 namespace ToxicDepths.Mining
 {
     [DisallowMultipleComponent]
-    [RequireComponent(typeof(Rigidbody), typeof(BoxCollider))]
+    [RequireComponent(typeof(Rigidbody))]
     public sealed class OreChunk : MonoBehaviour
     {
         private Rigidbody body;
-        private BoxCollider hitbox;
+        private MeshCollider[] hitboxes;
         private MeshRenderer[] visuals;
         private bool[] hiddenRenderStates;
         private MeshRenderer[] outlineRenderers;
@@ -26,7 +26,7 @@ namespace ToxicDepths.Mining
         public float ShredderSeconds { get; private set; } = 6f;
         internal ShredderOutputPickup.Kind OutputKind { get; private set; }
         public Sprite HotbarIcon { get; private set; }
-        public Vector3 Size => hitbox.size;
+        public Vector3 Size { get; private set; }
 
         internal static void Spawn(OreDeposit deposit)
         {
@@ -55,11 +55,16 @@ namespace ToxicDepths.Mining
                 part.transform.localScale = renderer.transform.lossyScale;
                 part.GetComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
                 part.GetComponent<MeshRenderer>().sharedMaterials = renderer.sharedMaterials;
+
+                // Cook each solid separately so a rotated chunk rests on the ore, not on empty box corners.
+                var hull = part.AddComponent<MeshCollider>();
+                hull.convex = true;
+                hull.sharedMesh = filter.sharedMesh;
             }
 
             if (root == null) return;
 
-            // Recenter the original mesh around the chunk collider.
+            // Keep the bounds center as the grip and throw origin.
             foreach (Transform part in root.transform)
                 part.localPosition -= bounds.center;
             root.transform.position = bounds.center;
@@ -71,9 +76,8 @@ namespace ToxicDepths.Mining
             chunk.HotbarIcon = deposit.HotbarIcon;
             chunk.visuals = root.GetComponentsInChildren<MeshRenderer>();
             chunk.ConfigureHeldVisualPose(deposit);
-            chunk.hitbox = root.GetComponent<BoxCollider>();
-            chunk.hitbox.center = Vector3.zero;
-            chunk.hitbox.size = Vector3.Max(bounds.size, Vector3.one * 0.04f);
+            chunk.hitboxes = root.GetComponentsInChildren<MeshCollider>();
+            chunk.Size = Vector3.Max(bounds.size, Vector3.one * 0.04f);
             chunk.body = root.GetComponent<Rigidbody>();
             chunk.body.mass = 25f;
 
@@ -84,11 +88,11 @@ namespace ToxicDepths.Mining
                 root.transform.position = position;
                 chunk.body.position = position;
                 chunk.body.interpolation = RigidbodyInterpolation.Interpolate;
-                chunk.body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+                chunk.body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
             }
             else
             {
-                // Keep the chunk at the deposit for pickup in spaces too tight for its box collider.
+                // Keep the chunk at the deposit for pickup in spaces too tight for its hulls.
                 chunk.body.isKinematic = true;
             }
         }
@@ -97,7 +101,7 @@ namespace ToxicDepths.Mining
         {
             const int maxCorrections = 6;
             const float clearance = 0.02f;
-            Vector3 halfSize = hitbox.size * 0.5f;
+            Vector3 halfSize = Size * 0.5f;
             float maxOffset = halfSize.magnitude + 0.5f;
             var nearby = new Collider[32];
             PhysicsScene physicsScene = gameObject.scene.GetPhysicsScene();
@@ -116,14 +120,18 @@ namespace ToxicDepths.Mining
                 for (int i = 0; i < count; i++)
                 {
                     Collider obstacle = nearby[i];
-                    if (obstacle == hitbox || obstacle.transform.IsChildOf(deposit) ||
+                    if (obstacle.attachedRigidbody == body || obstacle.transform.IsChildOf(deposit) ||
                         Physics.GetIgnoreLayerCollision(gameObject.layer, obstacle.gameObject.layer)) continue;
 
-                    obstructed = true;
-                    if (Physics.ComputePenetration(hitbox, position, Quaternion.identity,
-                            obstacle, obstacle.transform.position, obstacle.transform.rotation,
-                            out Vector3 direction, out float distance) && distance > deepest)
+                    // OverlapBox is only the broad phase. Test each child at the proposed root position.
+                    foreach (var hull in hitboxes)
                     {
+                        Transform part = hull.transform;
+                        if (!Physics.ComputePenetration(hull, position + part.localPosition, part.localRotation,
+                                obstacle, obstacle.transform.position, obstacle.transform.rotation,
+                                out Vector3 direction, out float distance) || distance <= deepest) continue;
+
+                        obstructed = true;
                         deepest = distance;
                         correction = direction * (distance + clearance);
                     }
@@ -137,6 +145,11 @@ namespace ToxicDepths.Mining
             }
 
             return false;
+        }
+
+        private void SetHitboxes(bool enabled)
+        {
+            foreach (var hull in hitboxes) hull.enabled = enabled;
         }
 
         internal bool TryPickUp()
@@ -156,7 +169,7 @@ namespace ToxicDepths.Mining
             body.interpolation = RigidbodyInterpolation.None;
             body.collisionDetectionMode = CollisionDetectionMode.Discrete;
             body.isKinematic = true;
-            hitbox.enabled = false;
+            SetHitboxes(false);
             SetCarryAppearance(true);
             return true;
         }
@@ -234,7 +247,7 @@ namespace ToxicDepths.Mining
             Vector3 toChunk = position - origin;
             if (Physics.Raycast(origin, toChunk.normalized, toChunk.magnitude, Physics.DefaultRaycastLayers,
                     QueryTriggerInteraction.Ignore) ||
-                Physics.CheckBox(position, hitbox.size * 0.5f, rotation,
+                Physics.CheckBox(position, Size * 0.5f, rotation,
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 return false;
 
@@ -261,7 +274,7 @@ namespace ToxicDepths.Mining
             body.interpolation = RigidbodyInterpolation.None;
             body.collisionDetectionMode = CollisionDetectionMode.Discrete;
             body.isKinematic = true;
-            hitbox.enabled = false;
+            SetHitboxes(false);
             SetHeldModelVisible(true);
             SetViewLayer(gameObject.layer);
             SetCarryAppearance(false);
@@ -283,17 +296,17 @@ namespace ToxicDepths.Mining
             transform.SetPositionAndRotation(position, rotation);
             body.position = position;
             body.rotation = rotation;
-            hitbox.enabled = true;
+            SetViewLayer(gameObject.layer);
+            SetCarryAppearance(false);
+            SetHitboxes(true);
             if (!keepKinematic)
             {
                 body.isKinematic = false;
-                body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+                body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
                 body.interpolation = RigidbodyInterpolation.Interpolate;
                 body.linearVelocity = velocity;
                 body.angularVelocity = spin;
             }
-            SetViewLayer(gameObject.layer);
-            SetCarryAppearance(false);
         }
 
         private void ConfigureHeldVisualPose(OreDeposit deposit)
