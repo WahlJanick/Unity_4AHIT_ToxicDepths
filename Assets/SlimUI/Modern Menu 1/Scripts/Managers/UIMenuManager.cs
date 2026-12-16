@@ -3,10 +3,16 @@ using System.Collections;
 using UnityEngine.UI;
 using TMPro;
 using UnityEngine.SceneManagement;
+using UnityEngine.Rendering.Universal;
 
 namespace SlimUI.ModernMenu{
 	public class UIMenuManager : MonoBehaviour {
 		private Animator CameraObject;
+        private Camera caveCamera;
+        private Quaternion caveRestRotation;
+        private bool settingsOpen;
+        private float cavePan;
+        private float cavePanSpeed;
 
 		// campaign button sub menu
         [Header("MENUS")]
@@ -90,7 +96,44 @@ namespace SlimUI.ModernMenu{
 			mainMenu.SetActive(true);
 
 			SetThemeColors();
+            BindCaveCamera();
+            // Older menu patches added these backdrops. Use the scene view behind the menus instead.
+            playMenu.transform.Find("Play Backdrop")?.gameObject.SetActive(false);
+            mainMenu.transform.Find("Canv_Options/Settings Backdrop")?.gameObject.SetActive(false);
 		}
+
+        private void BindCaveCamera()
+        {
+            var menuCamera = GetComponent<Camera>();
+            foreach (var camera in FindObjectsByType<Camera>())
+            {
+                if (camera == menuCamera || camera.gameObject.scene != gameObject.scene ||
+                    !camera.TryGetComponent(out UniversalAdditionalCameraData data) ||
+                    data.renderType != CameraRenderType.Base || data.cameraStack == null ||
+                    !data.cameraStack.Contains(menuCamera)) continue;
+
+                caveCamera = camera;
+                caveRestRotation = camera.transform.localRotation;
+                break;
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (caveCamera == null) return;
+
+            float angle = settingsOpen ? -34f : playMenu.activeInHierarchy ? -17f : 0f;
+            cavePan = Mathf.SmoothDampAngle(cavePan, angle, ref cavePanSpeed, 0.23f,
+                Mathf.Infinity, Time.unscaledDeltaTime);
+            caveCamera.transform.localRotation = caveRestRotation * Quaternion.Euler(0f, cavePan, 0f);
+        }
+
+        private void OnDisable()
+        {
+            if (caveCamera != null) caveCamera.transform.localRotation = caveRestRotation;
+            cavePan = cavePanSpeed = 0f;
+            settingsOpen = false;
+        }
 
 		void SetThemeColors()
 		{
@@ -148,11 +191,13 @@ namespace SlimUI.ModernMenu{
 		}
 
 		public void Position2(){
+            settingsOpen = true;
 			DisablePlayCampaign();
 			CameraObject.SetFloat("Animate",1);
 		}
 
 		public void Position1(){
+            settingsOpen = false;
 			CameraObject.SetFloat("Animate",0);
 		}
 
@@ -195,7 +240,7 @@ namespace SlimUI.ModernMenu{
 
 		public void KeyBindingsPanel(){
 			DisablePanels();
-			MovementPanel();
+			if (PanelKeyBindings.transform.Find("Controls Reference") == null) MovementPanel();
 			PanelKeyBindings.SetActive(true);
 			lineKeyBindings.SetActive(true);
 		}
