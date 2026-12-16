@@ -28,6 +28,7 @@ namespace ToxicDepths
         [SerializeField, Range(0.01f, 1f)] private float minimumStaminaFraction = 0.7f;
 
         [Header("Poison")]
+        [SerializeField, Min(0f)] private float poisonBurstEnergy = 4f;
         [SerializeField, Min(0f)] private float poisonEnergyPerSecond = 16f;
 
         [Header("Display")]
@@ -114,11 +115,17 @@ namespace ToxicDepths
             DestroyVignetteVolume(energyVolume);
         }
 
-        internal void RefreshPoison(float duration)
+        internal void RefreshPoison(float duration, bool burst = false)
         {
             if (!isActiveAndEnabled || IsDefeated) return;
 
             State.RefreshPoison(duration);
+            if (burst)
+            {
+                State.DrainEnergy(poisonBurstEnergy);
+                RefreshBars();
+                CheckDefeat();
+            }
         }
 
         private Volume CreateVignetteVolume(string name, Color tint, float intensity, float priority)

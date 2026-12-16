@@ -14,7 +14,7 @@ namespace ToxicDepths.UI
 
         private float targetScale = 1f;
 
-        public void SetContent(int slotNumber, Sprite icon, int count)
+        public void SetContent(int slotNumber, Sprite icon, int count, bool showQuantity = false)
         {
             if (keyLabel != null) keyLabel.text = slotNumber.ToString();
             bool hasItem = icon != null && count > 0;
@@ -25,8 +25,9 @@ namespace ToxicDepths.UI
             }
             if (countLabel != null)
             {
-                countLabel.text = hasItem && count > 1 ? count.ToString() : string.Empty;
-                countLabel.enabled = hasItem && count > 1;
+                bool visible = hasItem && (showQuantity || count > 1);
+                countLabel.text = !visible ? string.Empty : showQuantity ? $"×{count}" : count.ToString();
+                countLabel.enabled = visible;
             }
         }
 

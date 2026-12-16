@@ -18,6 +18,8 @@ namespace ToxicDepths.Mining
         [Header("Poison Cloud")]
         [SerializeField] private ParticleSystem poisonSmoke;
         [SerializeField] private Material poisonSmokeMaterial;
+        [SerializeField] private Material poisonBurstMaterial;
+        [SerializeField, Min(0.1f)] private float poisonWarningDuration = 0.6f;
 
         [Header("Processing")]
         [Tooltip("Processing time for each chunk in the standard shredder. Faster models shorten this time.")]
@@ -98,7 +100,17 @@ namespace ToxicDepths.Mining
         }
 
         // True only on the hit that depletes this node, so the chunk only drops once.
-        public bool ApplyHit(int damage)
+        public bool ApplyHit(int damage) => ApplyHit(damage, transform.position);
+
+        internal void ApplyBlast(float strength, Vector3 hitPoint)
+        {
+            if (strength <= 0f) return;
+            int damage = strength >= 1f ? RemainingHits :
+                Mathf.Max(1, Mathf.CeilToInt((hitsToBreak - 1) * strength));
+            ApplyHit(damage, hitPoint);
+        }
+
+        internal bool ApplyHit(int damage, Vector3 hitPoint)
         {
             if (!isActiveAndEnabled || IsDepleted || damage <= 0) return false;
             hitsTaken += Mathf.Min(RemainingHits, damage);
@@ -109,16 +121,18 @@ namespace ToxicDepths.Mining
             }
 
             transform.localRotation = restRotation;
+            feedbackTime = 0f;
+            if (ReleasesPoison)
+                PoisonCloud.Spawn(this, hitPoint, poisonSmoke, poisonSmokeMaterial, poisonBurstMaterial, poisonWarningDuration);
+            else FinishMining();
+            return true;
+        }
+
+        internal void FinishMining()
+        {
             OreChunk.Spawn(this);
-            if (poisonSmoke != null)
-            {
-                var oreCollider = GetComponentInChildren<Collider>();
-                Vector3 center = oreCollider != null ? oreCollider.bounds.center : transform.position;
-                PoisonCloud.Spawn(poisonSmoke, poisonSmokeMaterial, center + Vector3.up * 0.55f, gameObject.scene);
-            }
             gameObject.SetActive(false);
             onDepleted.Invoke();
-            return true;
         }
 
         private void Update()

@@ -54,6 +54,8 @@ MonoBehaviour:
   alignToFloorOnStart: 0
   poisonSmoke: {fileID: 0}
   poisonSmokeMaterial: {fileID: 0}
+  poisonBurstMaterial: {fileID: 2100000, guid: 71b653f6e4634bc3b2c5e602d14296a4, type: 2}
+  poisonWarningDuration: 0.6
   shredderSeconds: 8
   outputKind: 2
   overrideHeldMeshPose: 0

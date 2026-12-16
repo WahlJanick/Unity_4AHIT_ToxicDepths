@@ -98,7 +98,7 @@ namespace ToxicDepths
             DrainEnergy(poisonedTime * energyPerSecond);
         }
 
-        private void DrainEnergy(float amount)
+        internal void DrainEnergy(float amount)
         {
             Energy = Math.Max(0f, Energy - Math.Max(0f, amount));
             Stamina = Math.Min(Stamina, MaxStamina);

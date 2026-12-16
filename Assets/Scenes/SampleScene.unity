@@ -520,7 +520,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_RenderShadows: 1
-  m_RequiresDepthTextureOption: 2
+  m_RequiresDepthTextureOption: 1
   m_RequiresOpaqueTextureOption: 2
   m_CameraType: 0
   m_Cameras: []
@@ -2871,6 +2871,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ToxicDepths.ShredderShop
   startingEmeralds: 0
   exitFee: 50
+  scannerUnlockSales: 3
+  dynamiteUnlockSales: 2
   emeraldIcon: {fileID: 21300000, guid: 539017c13f8dbc7439576dd331631745, type: 3}
   stoneIcon: {fileID: 21300000, guid: e613e98da5faf2a4fb1a9fb2ba52f52c, type: 3}
   rubyIcon: {fileID: 21300000, guid: 490e032b3a78f164b8ea69b1850afc4c, type: 3}
@@ -2902,9 +2904,12 @@ MonoBehaviour:
   hotbar: {fileID: 9000000703}
   playerCamera: {fileID: 330585545}
   scannerModel: {fileID: 919132149155446097, guid: 22e0d001c8594c0899dff4d71af4a38e, type: 3}
+  enhancedScannerModel: {fileID: 919132149155446097, guid: bdaea602d65b4b159d90c484ba699a3f, type: 3}
+  enhancedScannerIcon: {fileID: 21300000, guid: 9f8268487bfa48dcada9b42d2e433cde, type: 3}
   rightHand: {fileID: 1980110164}
   scanRange: 5
   scanDuration: 1.5
+  enhancedScanDuration: 1.2
   aimAssistAngle: 6
   scanLayers:
     serializedVersion: 2

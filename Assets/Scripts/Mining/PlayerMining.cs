@@ -72,6 +72,11 @@ namespace ToxicDepths.Mining
         private int shopCounterLayer;
         private ShredderPlacement placement;
         private Rigidbody displayedOutput;
+        private PlayerItemThrower thrower;
+        private bool holdingDynamite;
+        private float throwStartedAt = float.NegativeInfinity;
+        private static readonly Vector3 OutputPosition = new Vector3(0.27f, -0.17f, 0.74f);
+        private static readonly Quaternion OutputRotation = Quaternion.Euler(-6f, -20f, -12f);
         private Transform outputGrip;
         private Transform outputHand;
         private MeshFilter outputMesh;
@@ -107,6 +112,7 @@ namespace ToxicDepths.Mining
         public bool IsSwinging { get; private set; }
         public bool IsCarryingOre => heldOre != null;
         public bool HasPickaxe => hasPickaxe;
+        internal bool CanUpgradePickaxe => hasPickaxe && NextPickaxe != null && heldModel != null;
         internal Camera ViewCamera => playerCamera;
         internal DynamicCrosshair AimCrosshair => crosshair;
         internal float ThrowChargeTime => throwChargeTime;
@@ -142,6 +148,7 @@ namespace ToxicDepths.Mining
             vitals = GetComponent<PlayerVitals>();
             movement = GetComponent<PlayerMovement>();
             TryGetComponent(out shop);
+            TryGetComponent(out thrower);
             shopCounterLayer = LayerMask.NameToLayer(ShopCounterLayer);
             TryGetComponent(out placement);
             if (playerCamera == null) playerCamera = GetComponentInChildren<Camera>();
@@ -270,7 +277,7 @@ namespace ToxicDepths.Mining
             var deposit = GetDeposit(hit.collider);
             if (deposit != null)
             {
-                deposit.ApplyHit(HitDamage);
+                deposit.ApplyHit(HitDamage, hit.point);
                 return;
             }
             var machine = Shredder.Find(hit.collider);
@@ -416,7 +423,7 @@ namespace ToxicDepths.Mining
 
         internal bool TryUpgradePickaxe()
         {
-            if (!hasPickaxe || NextPickaxe == null || heldModel == null) return false;
+            if (!CanUpgradePickaxe) return false;
             EquipPickaxe(pickaxeTier + 1);
             return true;
         }
@@ -523,54 +530,83 @@ namespace ToxicDepths.Mining
 
         private void RefreshOutputView()
         {
-            SetOutputView(HeldItemsVisible && !IsCarryingOre && playerCamera != null && shop != null
-                ? shop.SelectedOutput : null);
+            bool visible = HeldItemsVisible && !IsCarryingOre && playerCamera != null && shop != null;
+            var output = visible ? shop.SelectedOutput : null;
+            float release = (Time.time - throwStartedAt) / 0.24f;
+            if (visible && holdingDynamite && release < 1f &&
+                hotbar != null && hotbar.SelectedItem == ShredderShop.DynamiteItem)
+            {
+                // Follow through with an empty hand even when the last item was consumed.
+                outputRenderer.enabled = false;
+                float swing = Mathf.Sin(release * Mathf.PI);
+                outputGrip.localPosition = OutputPosition + new Vector3(-0.09f, 0.06f, 0.22f) * swing;
+                outputGrip.localRotation = OutputRotation * Quaternion.Euler(43f * swing, 0f, 0f);
+                return;
+            }
+            SetOutputView(output);
+            if (!holdingDynamite) return;
+            outputRenderer.enabled = true;
+            float charge = thrower != null ? thrower.Charge : 0f;
+            outputGrip.localPosition = OutputPosition + new Vector3(0.11f, 0.07f, -0.15f) * charge;
+            outputGrip.localRotation = OutputRotation * Quaternion.Euler(-32f * charge, 0f, 12f * charge);
         }
+
+        internal void PlayDynamiteThrow() => throwStartedAt = Time.time;
 
         private void SetOutputView(Rigidbody output)
         {
             if (displayedOutput == output) return;
 
             displayedOutput = output;
+            holdingDynamite = false;
             if (output != null)
             {
                 if (outputGrip == null) CreateOutputGrip();
-
-                var source = output.GetComponentInChildren<MeshRenderer>();
-                if (source == null || !source.TryGetComponent(out MeshFilter mesh))
+                outputGrip.SetLocalPositionAndRotation(OutputPosition, OutputRotation);
+                outputRenderer.enabled = true;
+                if (output.TryGetComponent(out Dynamite dynamite))
                 {
-                    outputGrip.gameObject.SetActive(false);
-                    UpdateCarryCamera();
-                    return;
+                    holdingDynamite = true;
+                    dynamite.ApplyModel(outputMesh, outputRenderer);
+                    if (outputHand != null)
+                        outputHand.SetLocalPositionAndRotation(new Vector3(0.04f, -0.086f, -0.032f),
+                            Quaternion.Euler(26f, -25f, 32f));
                 }
-
-                outputMesh.sharedMesh = mesh.sharedMesh;
-                outputRenderer.sharedMaterials = source.sharedMaterials;
-                bool emerald = output.TryGetComponent(out ShredderOutputPickup pickup) &&
-                    pickup.ItemKind == ShredderOutputPickup.Kind.Emerald;
-                Vector3 position = mesh.transform.localPosition;
-                Quaternion rotation = mesh.transform.localRotation;
-                Vector3 scale = mesh.transform.localScale;
-                if (emerald)
-                {
-                    position.y = 0.02f;
-                    rotation = Quaternion.Euler(-89.3f, 197.68f, 0f);
-                    scale = Vector3.one * 26.1f;
-                }
-
-                outputMesh.transform.SetLocalPositionAndRotation(position, rotation);
-                outputMesh.transform.localScale = scale;
-
-                if (outputHand != null)
-                {
-                    outputHand.SetLocalPositionAndRotation(
-                        emerald ? new Vector3(0.079f, -0.112f, -0.052f) : new Vector3(0.035f, -0.105f, 0.02f),
-                        emerald ? Quaternion.Euler(24f, -34f, 43f) : Quaternion.Euler(36f, -22f, 32f));
-                }
+                else if (!TrySetMaterialModel(output)) output = null;
             }
 
             if (outputGrip != null) outputGrip.gameObject.SetActive(output != null);
             UpdateCarryCamera();
+        }
+
+        private bool TrySetMaterialModel(Rigidbody output)
+        {
+            var source = output.GetComponentInChildren<MeshRenderer>();
+            if (source == null || !source.TryGetComponent(out MeshFilter mesh)) return false;
+            outputMesh.sharedMesh = mesh.sharedMesh;
+            outputRenderer.sharedMaterials = source.sharedMaterials;
+            bool emerald = output.TryGetComponent(out ShredderOutputPickup pickup) &&
+                pickup.ItemKind == ShredderOutputPickup.Kind.Emerald;
+            Vector3 position = mesh.transform.localPosition;
+            Quaternion rotation = mesh.transform.localRotation;
+            Vector3 scale = mesh.transform.localScale;
+            if (emerald)
+            {
+                position.y = 0.02f;
+                rotation = Quaternion.Euler(-89.3f, 197.68f, 0f);
+                scale = Vector3.one * 26.1f;
+            }
+
+            outputMesh.transform.SetLocalPositionAndRotation(position, rotation);
+            outputMesh.transform.localScale = scale;
+
+            if (outputHand != null)
+            {
+                outputHand.SetLocalPositionAndRotation(
+                    emerald ? new Vector3(0.079f, -0.112f, -0.052f) : new Vector3(0.035f, -0.105f, 0.02f),
+                    emerald ? Quaternion.Euler(24f, -34f, 43f) : Quaternion.Euler(36f, -22f, 32f));
+            }
+            return true;
         }
 
         private void CreateOutputGrip()
@@ -578,8 +614,7 @@ namespace ToxicDepths.Mining
             CreateCarryCamera();
             outputGrip = new GameObject("Held Material").transform;
             outputGrip.SetParent(playerCamera.transform, false);
-            outputGrip.SetLocalPositionAndRotation(new Vector3(0.27f, -0.17f, 0.74f),
-                Quaternion.Euler(-6f, -20f, -12f));
+            outputGrip.SetLocalPositionAndRotation(OutputPosition, OutputRotation);
 
             if (carryHand != null && carryHand.TryGetComponent(out MeshRenderer source))
                 outputHand = CreateHand(outputGrip, "Right Hand", 1f, source);
