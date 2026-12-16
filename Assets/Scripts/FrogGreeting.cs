@@ -9,7 +9,7 @@ namespace ToxicDepths
 {
     [AddComponentMenu("Toxic Depths/Frog Greeting")]
     [DisallowMultipleComponent]
-    public sealed class FrogGreeting : MonoBehaviour
+    public sealed class FrogGreeting : MonoBehaviour, IConversation
     {
         private const float PullDuration = 0.50f;
 
@@ -70,7 +70,7 @@ namespace ToxicDepths
             secondChoice.onClick.AddListener(Close);
         }
 
-        internal bool Show(Camera playerCamera, PlayerMovement listener)
+        public bool Show(Camera playerCamera, PlayerMovement listener)
         {
             if (dialogue == null || playerCamera == null || listener == null ||
                 !listener.TryBeginConversation(this))
@@ -219,7 +219,7 @@ namespace ToxicDepths
             shop.SetOpen(true);
         }
 
-        internal void Close()
+        public void Close()
         {
             if (dialogue != null) dialogue.gameObject.SetActive(false);
             if (speechBubble != null) speechBubble.worldCamera = null;

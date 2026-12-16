@@ -37,7 +37,33 @@ Button { margin: 0; border-width: 0; -unity-font-style: bold; }
 .reply { font-size: 16px; margin-top: 2px; }
 .payment { padding-left: 10px; border-left-width: 1px; border-left-color: #526450; }
 .payment Label { font-size: 19px; -unity-font-style: bold; color: #c3dfc5; }
-.win-screen { display: none; background-color: rgba(9, 17, 13, 0.97); }
+.exit-hint {
+    position: absolute; display: none; align-self: center; bottom: 23%;
+    padding: 8px 18px; font-size: 16px; -unity-font-style: bold;
+    background-color: rgba(8, 21, 26, 0.94); color: #e6ffcb;
+    border-left-width: 3px; border-left-color: #c2f581;
+}
+.exit-dialogue {
+    display: none; position: absolute; top: 0; bottom: 0; left: 0; right: 0;
+    justify-content: flex-end; align-items: center; padding-bottom: 5%;
+}
+.exit-card {
+    width: 508px; max-width: 94%; padding: 16px 22px 18px;
+    background-color: rgba(9, 23, 28, 0.97);
+    border-top-width: 3px; border-top-color: #c2f581; border-radius: 4px;
+}
+.exit-speaker { font-size: 14px; letter-spacing: 2px; color: #c2f581; -unity-font-style: bold; }
+.exit-line { font-size: 19px; margin: 6px 0 10px; white-space: normal; }
+.exit-balance, .exit-actions { flex-direction: row; align-items: center; }
+.exit-balance Label { font-size: 15px; color: #bccdcb; }
+.exit-actions { margin-top: 15px; }
+.exit-actions Button { height: 38px; font-size: 16px; flex-grow: 1; background-color: #1b3236; }
+.exit-actions Button:focus, .exit-actions Button:hover { background-color: #345049; }
+#payExit { margin-right: 10px; background-color: #b7ee78; color: #0e211e; }
+#payExit:hover, #payExit:focus { background-color: #d7ffa2; }
+#payExit:disabled { background-color: #314140; color: #96a9a7; }
+.win-screen { display: none; background-color: #000000; opacity: 0; transition-property: opacity; transition-duration: 0.55s; }
+.win-screen.escaped { opacity: 1; }
 .win-card { width: 480px; padding: 34px 24px 28px 24px; align-items: center; }
 .win-title { font-size: 42px; margin-top: 8px; white-space: normal; -unity-text-align: middle-center; }
 .win-earnings { flex-direction: row; align-items: center; margin: 18px 0 26px 0; padding: 10px 14px; background-color: #1c2a20; border-radius: 0; }

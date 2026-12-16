@@ -49,7 +49,7 @@ public class PlayerMovement : MonoBehaviour
     private readonly List<Canvas> playerHud = new();
     private InteractionHUD interactionHud;
     private bool shopOpen;
-    private FrogGreeting activeConversation;
+    private IConversation activeConversation;
     private readonly List<Canvas> hiddenHud = new();
     private int controlsResumedFrame;
 
@@ -225,7 +225,7 @@ public class PlayerMovement : MonoBehaviour
         UpdateInteractionCursor();
     }
 
-    internal bool TryBeginConversation(FrogGreeting conversation)
+    internal bool TryBeginConversation(IConversation conversation)
     {
         if (!isActiveAndEnabled || controlsPaused || HasModalInput) return false;
 
@@ -235,7 +235,7 @@ public class PlayerMovement : MonoBehaviour
         return true;
     }
 
-    internal void EndConversation(FrogGreeting conversation)
+    internal void EndConversation(IConversation conversation)
     {
         if (activeConversation != conversation) return;
 
