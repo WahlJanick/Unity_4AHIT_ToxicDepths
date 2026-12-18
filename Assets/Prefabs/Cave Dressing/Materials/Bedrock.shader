@@ -5,6 +5,7 @@ Shader "Toxic Depths/Bedrock"
         [NoScaleOffset] _BaseMap("Fracture masks (value, grain, minerals)", 2D) = "white" {}
         _BaseColor("Slate", Color) = (0.36, 0.365, 0.39, 1)
         _Smoothness("Dry smoothness", Range(0,1)) = 0.13
+        [Toggle(_CAVE_SHELL)] _CaveShell("Original cave with market exit", Float) = 0
 
         // Match UnityPerMaterial in URP LitInput.hlsl for the forward and shared Lit passes.
         [HideInInspector] _SpecColor("Specular", Color) = (0.2, 0.2, 0.2, 1)
@@ -28,10 +29,12 @@ Shader "Toxic Depths/Bedrock"
         {
             Name "Bedrock"
             Tags { "LightMode"="UniversalForwardOnly" }
+            Cull [_Cull]
             HLSLPROGRAM
             #pragma target 3.5
             #pragma vertex LitPassVertex
             #pragma fragment RockFragment
+            #pragma shader_feature_local_fragment _CAVE_SHELL
             #pragma multi_compile_instancing
             #pragma instancing_options renderinglayer
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
@@ -43,6 +46,7 @@ Shader "Toxic Depths/Bedrock"
             #pragma multi_compile _ EVALUATE_SH_MIXED EVALUATE_SH_VERTEX
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
 
             half3 RockMasks(float2 uv)
             {
@@ -82,6 +86,12 @@ Shader "Toxic Depths/Bedrock"
                 // Keep the walkable surface quieter and the underside of ledges dark.
                 half floorMask = smoothstep(0.72, 0.98, n.y);
                 value = lerp(value, 0.38 + 0.69 * value, floorMask);
+                // Small chips collect in patches between the larger slabs. Both
+                // floor meshes use the same world coordinates across intersections.
+                float2 gravelUV = mul(float2x2(0.8, -0.6, 0.6, 0.8), p.xz) / 1.35;
+                half3 gravel = RockMasks(gravelUV + bed.rg * 0.17);
+                half scatter = floorMask * smoothstep(0.32, 0.72, bed.r + (stone.g - 0.5) * 0.4);
+                value *= 1 + scatter * clamp((gravel.r - 0.58) * 0.92, -0.38, 0.33);
                 value *= 0.86 + 0.14 * n.y;
 
                 SurfaceData rock = (SurfaceData)0;
@@ -89,6 +99,16 @@ Shader "Toxic Depths/Bedrock"
                 rock.smoothness = _Smoothness + damp * (0.09 + 0.2 * stone.g) + mineral * 0.1;
                 rock.occlusion = saturate(0.45 + stone.r);
                 rock.alpha = 1;
+                #if defined(_CAVE_SHELL)
+                    // The FBX also forms the southeast exit. Keep RockBase there
+                    // and fade to the dressed floor before either passage opens.
+                    half passage = max(smoothstep(0, 6, -p.x), smoothstep(1, 7, p.z));
+                    half cover = passage * smoothstep(-0.25, 0.25, n.y);
+                    half3 original = SRGBToLinear(half3(0.32277218, 0.30416495, 0.27045467));
+                    rock.albedo = lerp(original, rock.albedo, cover);
+                    rock.smoothness = lerp(0.1, rock.smoothness, cover);
+                    rock.occlusion = lerp(1, rock.occlusion, cover);
+                #endif
                 half3 color = UniversalFragmentPBR(lighting, rock).rgb;
                 return half4(MixFog(color, lighting.fogCoord), 1);
             }
