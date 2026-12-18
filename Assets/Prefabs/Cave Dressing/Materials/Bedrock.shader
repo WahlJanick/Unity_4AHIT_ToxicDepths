@@ -5,6 +5,20 @@ Shader "Toxic Depths/Bedrock"
         [NoScaleOffset] _BaseMap("Fracture masks (value, grain, minerals)", 2D) = "white" {}
         _BaseColor("Slate", Color) = (0.36, 0.365, 0.39, 1)
         _Smoothness("Dry smoothness", Range(0,1)) = 0.13
+
+        // Match UnityPerMaterial in URP LitInput.hlsl for the forward and shared Lit passes.
+        [HideInInspector] _SpecColor("Specular", Color) = (0.2, 0.2, 0.2, 1)
+        [HideInInspector] [HDR] _EmissionColor("Emission", Color) = (0, 0, 0, 1)
+        [HideInInspector] _Cutoff("Alpha Cutoff", Range(0,1)) = 0.5
+        [HideInInspector] _Metallic("Metallic", Range(0,1)) = 0
+        [HideInInspector] _BumpScale("Normal Scale", Float) = 1
+        [HideInInspector] _Parallax("Height Scale", Range(0.005,0.08)) = 0.005
+        [HideInInspector] _OcclusionStrength("Occlusion Strength", Range(0,1)) = 1
+        [HideInInspector] _ClearCoatMask("Clear Coat Mask", Float) = 0
+        [HideInInspector] _ClearCoatSmoothness("Clear Coat Smoothness", Float) = 0
+        [HideInInspector] _DetailAlbedoMap("Detail Albedo", 2D) = "linearGrey" {}
+        [HideInInspector] _DetailAlbedoMapScale("Detail Albedo Scale", Range(0,2)) = 1
+        [HideInInspector] _DetailNormalMapScale("Detail Normal Scale", Range(0,2)) = 1
         [HideInInspector] _Cull("Cull", Float) = 2
     }
     SubShader
