@@ -9,6 +9,7 @@ namespace ToxicDepths
 {
     [RequireComponent(typeof(PlayerMovement))]
     [DisallowMultipleComponent]
+    [DefaultExecutionOrder(50)]
     public sealed class IndustrialScanner : MonoBehaviour
     {
         private const int ScannerItem = 7;
@@ -18,7 +19,8 @@ namespace ToxicDepths
         [SerializeField] private GameObject scannerModel;
         [SerializeField] private GameObject enhancedScannerModel;
         [SerializeField] private Sprite enhancedScannerIcon;
-        [SerializeField] private MeshRenderer rightHand;
+        private static readonly Vector3 GripPosition = new Vector3(0.235f, -0.21f, 0.46f);
+        private Quaternion gripRotation = RestPose;
 
         [Header("Scan")]
         [SerializeField, Min(0.1f)] private float scanRange = 5f;
@@ -108,12 +110,14 @@ namespace ToxicDepths
 
         private void LateUpdate()
         {
-            bool equipped = movement.isActiveAndEnabled && hotbar != null && playerCamera != null &&
+            bool equipped = movement.isActiveAndEnabled && !movement.IsInConversation && movement.Body?.IsReleasing != true &&
+                hotbar != null && playerCamera != null &&
                 scannerModel != null && hotbar.SelectedItem == ScannerItem && !hotbar.SelectionLocked;
 
             if (equipped && equippedModel == null) CreateHeldModel();
             if (equippedModel != null && equippedModel.activeSelf != equipped) equippedModel.SetActive(equipped);
 
+            if (equipped) PositionScanner();
             if (!equipped || !movement.CanUseTools || effects == null)
             {
                 if (scanReady) ClearScan(true);
@@ -394,18 +398,22 @@ namespace ToxicDepths
                     scanLayers, QueryTriggerInteraction.Ignore) && surface.collider.GetComponentInParent<OreDeposit>() == ore;
         }
 
+        private void PositionScanner()
+        {
+            movement.HoldTool(equippedModel.transform, GripPosition, gripRotation, Vector3.zero);
+        }
+
         private void UpdateAimPose(bool aiming, float step)
         {
-            Transform grip = equippedModel.transform;
             Quaternion pose = RestPose;
             if (aiming)
             {
                 Transform view = playerCamera.transform;
-                Vector3 direction = view.InverseTransformPoint(steeredHit) -
-                    (grip.localPosition + grip.localRotation * muzzle);
+                Vector3 direction = view.InverseTransformDirection(steeredHit - equippedModel.transform.TransformPoint(muzzle));
                 if (direction.z > 0.025f) pose = Quaternion.LookRotation(direction, Vector3.up);
             }
-            grip.localRotation = Quaternion.Slerp(grip.localRotation, pose, 1f - Mathf.Exp(-24f * step));
+            gripRotation = Quaternion.Slerp(gripRotation, pose, 1f - Mathf.Exp(-24f * step));
+            PositionScanner();
         }
 
         private void ClearScan(bool playCancel)
@@ -452,24 +460,17 @@ namespace ToxicDepths
             equippedModel = new GameObject(HasEnhancedScanner ? "Enhanced Scanner (Held)" : "Industrial Scanner (Held)");
             Transform grip = equippedModel.transform;
             grip.SetParent(playerCamera.transform, false);
-            grip.SetLocalPositionAndRotation(new Vector3(0.36f, -0.33f, 0.77f), RestPose);
+            gripRotation = RestPose;
+            grip.SetLocalPositionAndRotation(GripPosition, RestPose);
 
             Transform model = Instantiate(HasEnhancedScanner ? enhancedScannerModel : scannerModel, grip, false).transform;
-            Transform hand = null;
-            if (rightHand != null)
-            {
-                hand = Instantiate(rightHand.gameObject, grip, false).transform;
-                hand.name = "Mushroom Player (Right Hand)";
-                hand.localScale *= 0.75f;
-            }
-
             foreach (Transform part in grip.GetComponentsInChildren<Transform>(true))
                 part.gameObject.layer = Physics.IgnoreRaycastLayer;
 
             var filter = model.GetComponentInChildren<MeshFilter>();
             if (filter == null || filter.sharedMesh == null || !filter.TryGetComponent(out MeshRenderer renderer)) return;
 
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.shadowCastingMode = ShadowCastingMode.On;
             Mesh mesh = filter.sharedMesh;
             Bounds bounds = mesh.bounds;
             Vector3 size = bounds.size;
@@ -482,7 +483,6 @@ namespace ToxicDepths
             Bounds upper = Slice(vertices, bounds, axis, 0.76f);
             bool handleAtMinimum = lower.size.sqrMagnitude < upper.size.sqrMagnitude;
             Vector3 handle = handleAtMinimum ? lower.center : upper.center;
-            Vector3 shoulder = Slice(vertices, bounds, axis, handleAtMinimum ? 0.33f : 0.67f).center;
             Vector3 bodyUp = Vector3.zero;
             bodyUp[axis] = handleAtMinimum ? 1f : -1f;
             Vector3 headDirection = bounds.center - handle;
@@ -491,14 +491,7 @@ namespace ToxicDepths
             Quaternion scannerPose = Quaternion.LookRotation(filter.transform.TransformDirection(headDirection),
                 filter.transform.TransformDirection(bodyUp));
             model.rotation = grip.rotation * Quaternion.Inverse(scannerPose) * model.rotation;
-            Vector3 handContact = Vector3.zero;
-            if (hand != null)
-            {
-                Vector3 handleAxis = grip.InverseTransformDirection(filter.transform.TransformDirection(shoulder - handle));
-                hand.localRotation = Quaternion.FromToRotation(hand.localRotation * Vector3.up, handleAxis) * hand.localRotation;
-                handContact = grip.InverseTransformPoint(hand.TransformPoint(new Vector3(0.015f, -0.045f, -0.025f)));
-            }
-            model.localPosition += handContact - grip.InverseTransformPoint(filter.transform.TransformPoint(handle));
+            model.localPosition -= grip.InverseTransformPoint(filter.transform.TransformPoint(handle));
 
             // The optical window is recessed behind the front rim of the FBX head.
             const float lensHeightFromCenter = 0.219f;

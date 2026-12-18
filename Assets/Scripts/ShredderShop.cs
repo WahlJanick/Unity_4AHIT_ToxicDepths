@@ -196,9 +196,9 @@ namespace ToxicDepths
                 var item = Instantiate(output, pose.position, pose.rotation);
                 if (item.TryGetComponent(out ShredderOutputPickup product)) product.ThrownBy = this;
                 ItemDropPhysics.Launch(item, camera, speed, charge);
+                movement.Body?.Release(false);
                 if (output == dynamitePrefab)
                 {
-                    mining.PlayDynamiteThrow();
                     dynamiteCount--;
                     RefreshOutputSlots();
                     return true;

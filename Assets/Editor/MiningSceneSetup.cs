@@ -34,10 +34,6 @@ namespace ToxicDepths.Editor
             Assign(mining, "heldPickaxe", heldItem.transform);
             Assign(mining, "hotbar", UnityEngine.Object.FindAnyObjectByType<HotbarController>());
             Assign(mining, "crosshair", crosshair);
-            var handMesh = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Prefabs/MushroomPlayer_RightHand.asset");
-            var hand = heldItem.GetComponentsInChildren<MeshFilter>(true)
-                .FirstOrDefault(filter => handMesh != null && filter.sharedMesh == handMesh);
-            Assign(mining, "carryHand", hand);
             Assign(mining, "oreOutlineMaterial", AssetDatabase.LoadAssetAtPath<Material>("Assets/Assets/ores/OreOutline.mat"));
             foreach (var part in heldItem.GetComponentsInChildren<Transform>(true))
             {

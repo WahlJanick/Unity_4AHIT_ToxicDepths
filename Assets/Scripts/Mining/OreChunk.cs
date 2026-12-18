@@ -27,6 +27,7 @@ namespace ToxicDepths.Mining
         internal ShredderOutputPickup.Kind OutputKind { get; private set; }
         public Sprite HotbarIcon { get; private set; }
         public Vector3 Size { get; private set; }
+        internal Vector3 HeldSize { get; private set; }
 
         internal static void Spawn(OreDeposit deposit)
         {
@@ -205,7 +206,9 @@ namespace ToxicDepths.Mining
 
         internal void SetCarryPose(Transform grip)
         {
-            transform.SetPositionAndRotation(grip.position, grip.rotation);
+            // The held mesh can have a custom pivot. Centre its visible volume between the palms.
+            Vector3 shift = heldVisualAdjustment.position * transform.localScale.x;
+            transform.SetPositionAndRotation(grip.position - grip.rotation * shift, grip.rotation);
         }
 
         internal void SetHeldModelVisible(bool visible)
@@ -226,12 +229,6 @@ namespace ToxicDepths.Mining
                 hiddenRenderStates[i] = visuals[i].forceRenderingOff;
                 visuals[i].forceRenderingOff = true;
             }
-        }
-
-        internal void SetViewLayer(int layer)
-        {
-            foreach (var renderer in visuals)
-                renderer.gameObject.layer = layer;
         }
 
         internal bool TryThrow(Vector3 origin, Vector3 position, Quaternion rotation, Vector3 velocity)
@@ -276,7 +273,6 @@ namespace ToxicDepths.Mining
             body.isKinematic = true;
             SetHitboxes(false);
             SetHeldModelVisible(true);
-            SetViewLayer(gameObject.layer);
             SetCarryAppearance(false);
             SetOutline(null);
             return true;
@@ -296,7 +292,6 @@ namespace ToxicDepths.Mining
             transform.SetPositionAndRotation(position, rotation);
             body.position = position;
             body.rotation = rotation;
-            SetViewLayer(gameObject.layer);
             SetCarryAppearance(false);
             SetHitboxes(true);
             if (!keepKinematic)
@@ -327,10 +322,19 @@ namespace ToxicDepths.Mining
 
         private void SetCarryAppearance(bool carrying)
         {
+            // Only the kinematic, collider-free carried representation is fitted to arm span.
+            // Size and all release collision checks use the original world dimensions.
+            Vector3 size = Size;
+            var rotation = Matrix4x4.Rotate(heldVisualAdjustment.rotation);
+            for (int i = 0; i < 3; i++)
+                size[i] = Mathf.Abs(rotation[i, 0]) * Size.x + Mathf.Abs(rotation[i, 1]) * Size.y +
+                          Mathf.Abs(rotation[i, 2]) * Size.z;
+            float scale = Mathf.Min(1f, 0.49f / Mathf.Max(size.x, Mathf.Max(size.y, size.z)));
+            HeldSize = size * scale;
+            transform.localScale = carrying ? Vector3.one * scale : Vector3.one;
             for (int i = 0; i < visuals.Length; i++)
             {
                 var renderer = visuals[i];
-                renderer.shadowCastingMode = carrying ? ShadowCastingMode.Off : ShadowCastingMode.On;
                 if (restVisualPoses == null) continue;
 
                 Pose pose = restVisualPoses[i];
