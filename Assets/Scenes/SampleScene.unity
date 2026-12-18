@@ -2736,7 +2736,7 @@ MonoBehaviour:
   tapThrowSpeed: 3.2
   chargedThrowSpeed: 9
   throwChargeTime: 1.25
-  carryOffset: {x: 0, y: -0.245, z: 0.49}
+  carryOffset: {x: 0, y: -0.165, z: 0.51}
   swingDuration: 0.7
   impactTime: 0.45
   windupEuler: {x: -30, y: 10, z: -18}

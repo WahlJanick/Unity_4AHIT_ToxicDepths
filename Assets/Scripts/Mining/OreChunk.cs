@@ -329,7 +329,8 @@ namespace ToxicDepths.Mining
             for (int i = 0; i < 3; i++)
                 size[i] = Mathf.Abs(rotation[i, 0]) * Size.x + Mathf.Abs(rotation[i, 1]) * Size.y +
                           Mathf.Abs(rotation[i, 2]) * Size.z;
-            float scale = Mathf.Min(1f, 0.49f / Mathf.Max(size.x, Mathf.Max(size.y, size.z)));
+            float scale = FirstPersonBody.HeldScale *
+                          Mathf.Min(1f, 0.49f / Mathf.Max(size.x, Mathf.Max(size.y, size.z)));
             HeldSize = size * scale;
             transform.localScale = carrying ? Vector3.one * scale : Vector3.one;
             for (int i = 0; i < visuals.Length; i++)

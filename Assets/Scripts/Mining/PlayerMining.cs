@@ -54,7 +54,7 @@ namespace ToxicDepths.Mining
         [FormerlySerializedAs("throwSpeed")]
         [SerializeField, Min(0.1f)] private float chargedThrowSpeed = 9f;
         [SerializeField, Min(0.05f)] private float throwChargeTime = 1.25f;
-        [SerializeField] private Vector3 carryOffset = new Vector3(0f, -0.245f, 0.49f);
+        [SerializeField] private Vector3 carryOffset = new Vector3(0f, -0.165f, 0.51f);
 
         [Header("Swing Animation")]
         [SerializeField, Min(0.1f)] private float swingDuration = 0.7f;

@@ -12,8 +12,11 @@ namespace ToxicDepths
         private readonly Transform model;
         private readonly Camera camera;
         private readonly Vector3 eyeRest;
-        private readonly SkinnedMeshRenderer skin, head;
-        private readonly Mesh original, bodyMesh, headMesh;
+        private readonly SkinnedMeshRenderer skin, viewSkin;
+        private readonly Mesh bodyMesh;
+        private readonly ShadowCastingMode originalShadows;
+        private const float HandScale = 0.62f;
+        internal const float HeldScale = 0.58f;
         private readonly Limb left, right;
         private readonly Transform spine;
         private readonly Quaternion spineRest;
@@ -46,67 +49,107 @@ namespace ToxicDepths
             left = new Limb(model, Bone, -1);
             right = new Limb(model, Bone, 1);
 
-            original = skin.sharedMesh;
             int cap = Array.IndexOf(skin.bones, Bone("spine.006"));
             if (cap < 0) throw new InvalidOperationException("MushroomPlayer head has no skin weights.");
-            bodyMesh = Object.Instantiate(original);
-            headMesh = Object.Instantiate(original);
-            bodyMesh.name = "MushroomPlayer Body";
-            headMesh.name = "MushroomPlayer Head and Cap";
-            // Unity sorts the four influences by descending weight. Classify in bind pose,
-            // so raised arms and the pickaxe never disappear when crossing eye level.
-            var weights = original.boneWeights;
-            var bodyFaces = new List<int>();
-            var headFaces = new List<int>();
-            for (int sub = 0; sub < original.subMeshCount; sub++)
-            {
-                bodyFaces.Clear();
-                headFaces.Clear();
-                int[] faces = original.GetTriangles(sub);
-                for (int i = 0; i < faces.Length; i += 3)
-                {
-                    bool isHead = weights[faces[i]].boneIndex0 == cap ||
-                                  weights[faces[i + 1]].boneIndex0 == cap ||
-                                  weights[faces[i + 2]].boneIndex0 == cap;
-                    var part = isHead ? headFaces : bodyFaces;
-                    part.Add(faces[i]);
-                    part.Add(faces[i + 1]);
-                    part.Add(faces[i + 2]);
-                }
-                bodyMesh.SetTriangles(bodyFaces, sub, false);
-                headMesh.SetTriangles(headFaces, sub, false);
-            }
-
-            head = new GameObject(headMesh.name).AddComponent<SkinnedMeshRenderer>();
-            head.gameObject.layer = skin.gameObject.layer;
-            head.transform.SetParent(skin.transform, false);
-            head.sharedMesh = headMesh;
-            head.bones = skin.bones;
-            head.rootBone = skin.rootBone;
-            head.localBounds = skin.localBounds;
-            head.sharedMaterials = skin.sharedMaterials;
-            head.shadowCastingMode = skin.shadowCastingMode;
+            bodyMesh = CreateViewMesh(cap);
+            viewSkin = new GameObject(bodyMesh.name).AddComponent<SkinnedMeshRenderer>();
+            viewSkin.forceRenderingOff = true;
+            viewSkin.gameObject.layer = skin.gameObject.layer;
+            viewSkin.transform.SetParent(skin.transform, false);
+            viewSkin.sharedMesh = bodyMesh;
+            viewSkin.bones = skin.bones;
+            viewSkin.rootBone = skin.rootBone;
+            viewSkin.localBounds = skin.localBounds;
+            viewSkin.sharedMaterials = skin.sharedMaterials;
+            viewSkin.shadowCastingMode = ShadowCastingMode.Off;
+            originalShadows = skin.shadowCastingMode;
             originalOffscreen = skin.updateWhenOffscreen;
-            skin.sharedMesh = bodyMesh;
-            skin.updateWhenOffscreen = head.updateWhenOffscreen = true;
+            skin.updateWhenOffscreen = viewSkin.updateWhenOffscreen = true;
             RenderPipelineManager.beginCameraRendering += BeginCamera;
             RenderPipelineManager.endCameraRendering += EndCamera;
         }
 
+        private Mesh CreateViewMesh(int cap)
+        {
+            Mesh mesh = Object.Instantiate(skin.sharedMesh);
+            mesh.name = "MushroomPlayer First Person";
+            var weights = mesh.boneWeights;
+            var vertices = mesh.vertices;
+            var normals = mesh.normals;
+            var toModel = model.worldToLocalMatrix * skin.bones[cap].localToWorldMatrix * mesh.bindposes[cap];
+            var toMesh = toModel.inverse;
+            Vector3 leftWrist = model.InverseTransformPoint(left.Hand.position);
+            Vector3 rightWrist = model.InverseTransformPoint(right.Hand.position);
+            bool IsHead(int index) => weights[index].boneIndex0 == cap && weights[index].weight0 >= 0.5f;
+
+            // The first row of head triangles shares the green collar texture.
+            // Keep each rim edge and fold its head vertex to a common skinned centre.
+            // Omitting this row would expose the inside of the torso from above.
+            var faces = new List<int>();
+            for (int sub = 0; sub < mesh.subMeshCount; sub++)
+            {
+                faces.Clear();
+                int[] source = mesh.GetTriangles(sub);
+                for (int i = 0; i < source.Length; i += 3)
+                {
+                    int a = source[i], b = source[i + 1], c = source[i + 2];
+                    int headCount = (IsHead(a) ? 1 : 0) + (IsHead(b) ? 1 : 0) + (IsHead(c) ? 1 : 0);
+                    if (headCount > 1) continue;
+                    faces.Add(a);
+                    faces.Add(b);
+                    faces.Add(c);
+                }
+                mesh.SetTriangles(faces, sub, false);
+            }
+
+            var collar = toMesh.MultiplyPoint3x4(new Vector3(0f, 0.79f, -0.08f));
+            var up = toMesh.MultiplyVector(Vector3.up).normalized;
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                if (IsHead(i))
+                {
+                    vertices[i] = collar;
+                    normals[i] = up;
+                    weights[i] = new BoneWeight { boneIndex0 = cap, weight0 = 1f };
+                    continue;
+                }
+
+                // Shape the camera mesh in the model's rest space. Leave the feet,
+                // bone lengths, world silhouette and collision capsule untouched.
+                Vector3 p = toModel.MultiplyPoint3x4(vertices[i]);
+                float width = Mathf.Abs(p.x);
+                float torso = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.15f, 0.43f, p.y))
+                            * Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(0.22f, 0.43f, width));
+                p.z -= torso * (0.08f + 0.40f * p.z);
+                Vector3 wrist = p.x < 0f ? leftWrist : rightWrist;
+                float taper = Mathf.InverseLerp(0.40f, 0.59f, width);
+                p = wrist + (p - wrist) * Mathf.SmoothStep(1f, HandScale, taper);
+                vertices[i] = toMesh.MultiplyPoint3x4(p);
+            }
+            mesh.vertices = vertices;
+            mesh.normals = normals;
+            mesh.boneWeights = weights;
+            return mesh;
+        }
+
         private void BeginCamera(ScriptableRenderContext context, Camera view)
         {
-            if (head != null && view == camera) head.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+            if (view != camera || skin == null || viewSkin == null) return;
+            skin.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+            viewSkin.forceRenderingOff = !skin.enabled;
         }
 
         private void EndCamera(ScriptableRenderContext context, Camera view)
         {
-            if (head != null && view == camera) head.shadowCastingMode = skin.shadowCastingMode;
+            if (view != camera || skin == null || viewSkin == null) return;
+            viewSkin.forceRenderingOff = true;
+            skin.shadowCastingMode = originalShadows;
         }
 
         internal void LookDown(float pitch)
         {
             // Lean over the round torso without inheriting the walking motion of the rig.
-            float lean = Mathf.SmoothStep(0f, 0.225f, Mathf.InverseLerp(30f, 80f, pitch));
+            float lean = Mathf.SmoothStep(0f, 0.225f, Mathf.InverseLerp(18f, 66f, pitch));
             camera.transform.localPosition = eyeRest + Vector3.forward * lean;
         }
 
@@ -154,6 +197,10 @@ namespace ToxicDepths
         {
             Transform eye = camera.transform;
             Quaternion rotation = eye.rotation * viewRotation;
+            contact *= HeldScale;
+            // Leave the centre of the view clear when looking down past the tool.
+            float down = Mathf.InverseLerp(0.35f, 0.96f, -eye.forward.y);
+            viewPosition += new Vector3(0.025f + 0.065f * down, -0.015f, 0.035f);
             viewPosition.x += 0.012f * gait * Mathf.Sin(phase);
             viewPosition.y += 0.009f * gait * Mathf.Cos(2f * phase);
             Vector3 point = eye.TransformPoint(viewPosition) + rotation * contact;
@@ -161,7 +208,11 @@ namespace ToxicDepths
             point += model.forward * Mathf.Max(0f, 0.34f - depth);
             // Keep the handle attached to the palm even at extreme pitch or full extension.
             Vector3 palm = right.Reach(point, rotation);
-            if (item.parent != right.Hand) item.SetParent(right.Hand, true);
+            if (item.parent != right.Hand)
+            {
+                item.SetParent(right.Hand, true);
+                item.localScale *= HeldScale;
+            }
             item.SetPositionAndRotation(palm - rotation * contact, rotation);
         }
 
@@ -180,11 +231,10 @@ namespace ToxicDepths
             if (camera != null) camera.transform.localPosition = eyeRest;
             if (skin != null)
             {
-                skin.sharedMesh = original;
+                skin.shadowCastingMode = originalShadows;
                 skin.updateWhenOffscreen = originalOffscreen;
             }
-            if (head != null) Object.Destroy(head.gameObject);
-            Object.Destroy(headMesh);
+            if (viewSkin != null) Object.Destroy(viewSkin.gameObject);
             Object.Destroy(bodyMesh);
         }
 
@@ -213,7 +263,7 @@ namespace ToxicDepths
                 joints = new[] { shoulder, arm, elbow, Hand, thigh, knee, foot };
                 rest = Array.ConvertAll(joints, joint => joint.localRotation);
                 // The wrist pivot is on the inner edge of the mushroom's mitten.
-                palmOffset = new Vector3(side * 0.077f, -0.006f, 0.026f);
+                palmOffset = new Vector3(side * 0.077f, -0.006f, 0.026f) * HandScale;
                 handBind = Quaternion.Inverse(model.rotation) * Hand.rotation;
             }
 
