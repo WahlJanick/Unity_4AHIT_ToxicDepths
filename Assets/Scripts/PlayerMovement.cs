@@ -22,9 +22,9 @@ public class PlayerMovement : MonoBehaviour
     [Header("Mouse Look")]
     [Tooltip("The camera must be a child of the player.")]
     [SerializeField] private Camera playerCamera;
-    [Tooltip("Rigged MushroomPlayer. Only the head and cap are hidden from the player camera.")]
+    [Tooltip("Optional player model. The first-person view hides the model and its shadows.")]
     [SerializeField] private Transform playerModel;
-    [Tooltip("Pickaxe root. Its camera-relative pose is transferred to the right hand.")]
+    [Tooltip("First-person held tool and hand. Use a child of the camera.")]
     [SerializeField] private GameObject firstPersonHeldItem;
     [Tooltip("Rotation in degrees per pixel of mouse movement.")]
     [SerializeField, Min(0f)] private float mouseSensitivity = 0.1f;
@@ -41,7 +41,8 @@ public class PlayerMovement : MonoBehaviour
     private float cameraPitch;
     private float cameraYaw;
     private Vector2 mouseAxes;
-    internal FirstPersonBody Body { get; private set; }
+    private Renderer[] modelRenderers;
+    private bool[] originalRendererStates;
     private bool controlsPaused;
     private float pauseTimeScale;
     private PauseMenu pauseMenu;
@@ -89,13 +90,13 @@ public class PlayerMovement : MonoBehaviour
         cameraPitch = Mathf.DeltaAngle(0f, playerCamera.transform.localEulerAngles.x);
         cameraYaw = playerCamera.transform.localEulerAngles.y;
 
-        if (playerModel != null && Body == null)
+        if (playerModel != null)
         {
-            try { Body = new FirstPersonBody(playerModel, playerCamera); }
-            catch (System.InvalidOperationException error)
+            modelRenderers = playerModel.GetComponentsInChildren<Renderer>(true);
+            originalRendererStates = new bool[modelRenderers.Length];
+            for (int i = 0; i < modelRenderers.Length; i++)
             {
-                Debug.LogError(error.Message, playerModel);
-                playerModel.gameObject.SetActive(false);
+                originalRendererStates[i] = modelRenderers[i].enabled;
             }
         }
 
@@ -163,6 +164,7 @@ public class PlayerMovement : MonoBehaviour
         controlsPaused = false;
         shopOpen = false;
         controlsResumedFrame = Time.frameCount;
+        SetModelVisible(false);
         if (firstPersonHeldItem != null)
             firstPersonHeldItem.SetActive(mining == null || mining.ShouldShowPickaxe);
         SetCursorLocked(Application.isFocused);
@@ -175,6 +177,7 @@ public class PlayerMovement : MonoBehaviour
         if (activeConversation != null) activeConversation.Close();
         if (vitals != null) vitals.StopSprint();
         verticalVelocity = 0f;
+        SetModelVisible(true);
         if (firstPersonHeldItem != null) firstPersonHeldItem.SetActive(false);
         SetCursorLocked(false);
     }
@@ -182,7 +185,6 @@ public class PlayerMovement : MonoBehaviour
     private void OnDestroy()
     {
         DisposeInputActions();
-        Body?.Dispose();
         pauseMenu?.Dispose();
     }
 
@@ -357,7 +359,6 @@ public class PlayerMovement : MonoBehaviour
         cameraPitch = Mathf.Clamp(cameraPitch - look.y, -maxLookAngle, maxLookAngle);
         // Die im Inspector eingestellte Blickrichtung des Modells beibehalten.
         playerCamera.transform.localRotation = Quaternion.Euler(cameraPitch, cameraYaw, 0f);
-        Body?.LookDown(cameraPitch);
     }
 
     private void Move(bool controlsActive)
@@ -397,16 +398,20 @@ public class PlayerMovement : MonoBehaviour
         }
     }
 
-    // Scanner and mining apply the active hand grips after the walking pose.
-    private void LateUpdate()
+    private void SetModelVisible(bool visible)
     {
-        Body?.Animate(controller, moveSpeed, sprintSpeed);
-    }
+        if (modelRenderers == null)
+        {
+            return;
+        }
 
-    internal void HoldTool(Transform item, Vector3 position, Quaternion rotation, Vector3 contact)
-    {
-        if (Body != null) Body.Hold(item, position, rotation, contact);
-        else item.SetLocalPositionAndRotation(position, rotation);
+        for (int i = 0; i < modelRenderers.Length; i++)
+        {
+            if (modelRenderers[i] != null)
+            {
+                modelRenderers[i].enabled = visible && originalRendererStates[i];
+            }
+        }
     }
 
     private static void SetCursorLocked(bool locked)

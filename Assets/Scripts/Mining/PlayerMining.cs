@@ -1,6 +1,7 @@
 using ToxicDepths.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.Serialization;
 
 namespace ToxicDepths.Mining
@@ -27,7 +28,7 @@ namespace ToxicDepths.Mining
     public sealed class PlayerMining : MonoBehaviour
     {
         internal const float SpeedPerTier = 0.2f;
-        private const int PickaxeItem = 5;
+        internal const int PickaxeItem = 5;
         private const string ShopCounterLayer = "Shop Counter";
 
         [Header("References")]
@@ -35,10 +36,10 @@ namespace ToxicDepths.Mining
         [SerializeField] private Transform heldPickaxe;
         [SerializeField] private HotbarController hotbar;
         [SerializeField] private DynamicCrosshair crosshair;
+        [SerializeField] private MeshFilter carryHand;
         [SerializeField] private Material oreOutlineMaterial;
         [SerializeField] private Sprite fallbackOreIcon;
         [SerializeField] private Sprite pickaxeIcon;
-        [SerializeField] private GameObject droppedPickaxePrefab;
 
         [SerializeField] private PickaxeTier[] pickaxeUpgrades = System.Array.Empty<PickaxeTier>();
 
@@ -54,15 +55,15 @@ namespace ToxicDepths.Mining
         [FormerlySerializedAs("throwSpeed")]
         [SerializeField, Min(0.1f)] private float chargedThrowSpeed = 9f;
         [SerializeField, Min(0.05f)] private float throwChargeTime = 1.25f;
-        [SerializeField] private Vector3 carryOffset = new Vector3(0f, -0.165f, 0.51f);
+        [SerializeField] private Vector3 carryOffset = new Vector3(0f, -0.3f, 1.24f);
 
         [Header("Swing Animation")]
         [SerializeField, Min(0.1f)] private float swingDuration = 0.7f;
         [SerializeField, Range(0.3f, 0.7f)] private float impactTime = 0.45f;
         [SerializeField] private Vector3 windupEuler = new Vector3(-30f, 10f, -18f);
         [SerializeField] private Vector3 strikeEuler = new Vector3(48f, -12f, 25f);
-        [SerializeField] private Vector3 windupOffset = new Vector3(0.035f, 0.085f, -0.09f);
-        [SerializeField] private Vector3 strikeOffset = new Vector3(-0.135f, -0.065f, 0.115f);
+        [SerializeField] private Vector3 windupOffset = new Vector3(0.06f, 0.08f, -0.08f);
+        [SerializeField] private Vector3 strikeOffset = new Vector3(-0.18f, -0.14f, 0.14f);
 
         private PlayerVitals vitals;
         private PlayerMovement movement;
@@ -71,16 +72,23 @@ namespace ToxicDepths.Mining
         private ShredderPlacement placement;
         private Rigidbody displayedOutput;
         private PlayerItemThrower thrower;
-        private static readonly Vector3 OutputPosition = new Vector3(0.21f, -0.165f, 0.46f);
+        private bool holdingDynamite;
+        private float throwStartedAt = float.NegativeInfinity;
+        private static readonly Vector3 OutputPosition = new Vector3(0.27f, -0.17f, 0.74f);
         private static readonly Quaternion OutputRotation = Quaternion.Euler(-6f, -20f, -12f);
         private Transform outputGrip;
-        private Vector3 outputContact;
+        private Transform outputHand;
         private MeshFilter outputMesh;
         private MeshRenderer outputRenderer;
         private OreChunk heldOre;
         private OreChunk outlinedOre;
         private Shredder outlinedShredder;
         private Transform carryGrip;
+        private Camera carryCamera;
+        private int carryLayer = -1;
+        private bool restoreCarryLayer;
+        private Transform leftHand;
+        private Transform rightHand;
         private Vector3 restPosition;
         private Quaternion restRotation;
         private bool poseCaptured;
@@ -88,12 +96,10 @@ namespace ToxicDepths.Mining
         private bool impactApplied;
         private float swingElapsed;
         private float retryAt;
-        private bool hasPickaxe = true;
         private int interactionFrame = -1;
 
         private int pickaxeTier;
         private MeshFilter heldModel;
-        private PickaxeTier standardPickaxe;
         internal PickaxeTier CurrentPickaxe => pickaxeTier == 0 ? null : pickaxeUpgrades[pickaxeTier - 1];
         internal PickaxeTier NextPickaxe => pickaxeTier < pickaxeUpgrades.Length ? pickaxeUpgrades[pickaxeTier] : null;
         internal string PickaxeName => CurrentPickaxe?.name ?? "Standard";
@@ -102,15 +108,14 @@ namespace ToxicDepths.Mining
         internal int HitDamage => damagePerHit + pickaxeTier;
         public bool IsSwinging { get; private set; }
         public bool IsCarryingOre => heldOre != null;
-        public bool HasPickaxe => hasPickaxe;
-        internal bool CanUpgradePickaxe => hasPickaxe && NextPickaxe != null && heldModel != null;
+        internal bool CanUpgradePickaxe => NextPickaxe != null && heldModel != null;
         internal Camera ViewCamera => playerCamera;
         internal DynamicCrosshair AimCrosshair => crosshair;
         internal float ThrowChargeTime => throwChargeTime;
         internal bool InteractionUsedThisFrame => interactionFrame == Time.frameCount;
         internal void MarkInteractionUsed() => interactionFrame = Time.frameCount;
         internal float GetThrowSpeed(float charge) => Mathf.Lerp(tapThrowSpeed, chargedThrowSpeed, Mathf.Clamp01(charge));
-        internal bool ShouldShowPickaxe => hasPickaxe && !IsCarryingOre &&
+        internal bool ShouldShowPickaxe => !IsCarryingOre &&
             (hotbar == null || hotbar.SelectedItem == PickaxeItem);
         public float SwingProgress => IsSwinging ? Mathf.Clamp01(swingElapsed / SwingDuration) : 0f;
         private bool CanInteract => isActiveAndEnabled && movement != null && movement.CanUseTools &&
@@ -120,22 +125,16 @@ namespace ToxicDepths.Mining
 
         private void Awake()
         {
-            if (heldPickaxe != null && droppedPickaxePrefab != null)
+            if (heldPickaxe != null)
             {
-                var baseModel = droppedPickaxePrefab.GetComponentInChildren<MeshFilter>(true);
+                // The hand is a separate mesh under the same grip.
                 foreach (var model in heldPickaxe.GetComponentsInChildren<MeshFilter>(true))
                 {
-                    if (baseModel == null || model.sharedMesh != baseModel.sharedMesh) continue;
+                    if (model == carryHand) continue;
                     heldModel = model;
-                    standardPickaxe = new PickaxeTier
-                    {
-                        name = "Standard", mesh = model.sharedMesh, material = model.GetComponent<MeshRenderer>().sharedMaterial,
-                        icon = pickaxeIcon
-                    };
                     break;
                 }
             }
-            if (standardPickaxe == null) standardPickaxe = new PickaxeTier { icon = pickaxeIcon };
             vitals = GetComponent<PlayerVitals>();
             movement = GetComponent<PlayerMovement>();
             TryGetComponent(out shop);
@@ -147,12 +146,12 @@ namespace ToxicDepths.Mining
 
         private void Start()
         {
-            if (hasPickaxe) EquipPickaxe(pickaxeTier, chooseFreeSlot: true);
+            EquipPickaxe(0);
         }
 
         private void OnEnable()
         {
-            if (!poseCaptured && heldPickaxe != null)
+            if (heldPickaxe != null)
             {
                 restPosition = heldPickaxe.localPosition;
                 restRotation = heldPickaxe.localRotation;
@@ -167,7 +166,9 @@ namespace ToxicDepths.Mining
         {
             if (!movement.isActiveAndEnabled || playerCamera == null)
                 ReturnHeldOre();
-            else if (!IsCarryingOre && carryGrip != null && carryGrip.gameObject.activeSelf)
+            else if (IsCarryingOre)
+                UpdateCarryPose();
+            else if (carryGrip != null && carryGrip.gameObject.activeSelf)
                 ReturnHeldOre();
 
             if (!CanInteract)
@@ -191,19 +192,8 @@ namespace ToxicDepths.Mining
             if (interactPressed && pickup != null && TryPickUp(pickup))
                 return;
 
-            if (pickup == null && interactPressed && TryAim(out RaycastHit itemHit))
-            {
-                var tool = itemHit.collider.GetComponentInParent<PickaxePickup>();
-                if (tool != null && tool.TryCollect(this)) return;
-                if (TryGreet(itemHit.collider)) return;
-            }
-
-            if (keyboard != null && keyboard.qKey.isPressed)
-            {
-                holdToMine = false;
-                CancelSwing();
+            if (pickup == null && interactPressed && TryAim(out RaycastHit itemHit) && TryGreet(itemHit.collider))
                 return;
-            }
 
             if (!CanControlTool()) return;
             var mouse = Mouse.current;
@@ -235,16 +225,10 @@ namespace ToxicDepths.Mining
 
         private void LateUpdate()
         {
-            UpdatePickaxeVisibility();
             RefreshOutputView();
-            if (IsCarryingOre) UpdateCarryPose();
-            if (IsSwinging && !CanControlTool()) CancelSwing();
-            if (!IsSwinging)
-            {
-                if (heldPickaxe != null && heldPickaxe.gameObject.activeInHierarchy)
-                    AnimateTool(0f);
-                return;
-            }
+
+            if (!IsSwinging) return;
+            if (!CanControlTool()) { CancelSwing(); return; }
 
             swingElapsed += Time.deltaTime;
             float progress = SwingProgress;
@@ -293,8 +277,6 @@ namespace ToxicDepths.Mining
             if (IsCarryingOre || collider == null) return false;
             var ore = collider.GetComponentInParent<OreChunk>();
             if (ore != null && ore.isActiveAndEnabled && !ore.IsHeld) return true;
-            var tool = collider.GetComponentInParent<PickaxePickup>();
-            if (tool != null && tool.CanCollect(this)) return true;
             var body = collider.attachedRigidbody;
             if (shop != null && body != null && body.TryGetComponent(out ShredderOutputPickup output) && output.isActiveAndEnabled)
                 return true;
@@ -373,6 +355,7 @@ namespace ToxicDepths.Mining
             CancelSwing();
             vitals.StopSprint();
             SetCarryView(true);
+            UpdateCarryPose();
             return true;
         }
 
@@ -384,36 +367,9 @@ namespace ToxicDepths.Mining
             bool fed = charge < 0.15f && shredder != null && shredder.TryFeed(heldOre);
             if (!fed && !TryThrowNormally(cameraTransform, charge)) return false;
 
-            if (!fed) movement.Body?.Release(true);
             heldOre = null;
             if (hotbar != null) hotbar.SetCarriedItem(null, false);
             SetCarryView(false);
-            return true;
-        }
-
-        internal bool TryDropPickaxe(float charge)
-        {
-            if (!ShouldShowPickaxe || droppedPickaxePrefab == null || playerCamera == null) return false;
-            var box = droppedPickaxePrefab.GetComponent<BoxCollider>();
-            if (box == null || !ItemDropPhysics.TryGetPose(playerCamera, new Bounds(box.center, box.size), out Pose pose)) return false;
-            var item = Instantiate(droppedPickaxePrefab, pose.position, pose.rotation);
-            item.GetComponent<PickaxePickup>().SetTier(pickaxeTier, CurrentPickaxe);
-            ItemDropPhysics.Launch(item.GetComponent<Rigidbody>(), playerCamera, GetThrowSpeed(charge), charge);
-            movement.Body?.Release(false);
-            hasPickaxe = false;
-            holdToMine = false;
-            CancelSwing();
-            if (hotbar != null) hotbar.SetSlot(PickaxeItem, null, 0);
-            UpdatePickaxeVisibility();
-            return true;
-        }
-
-        internal bool GivePickaxe(int tier)
-        {
-            if (hasPickaxe || IsCarryingOre || tier < 0 || tier > pickaxeUpgrades.Length) return false;
-            hasPickaxe = true;
-            MarkInteractionUsed();
-            EquipPickaxe(tier, chooseFreeSlot: true);
             return true;
         }
 
@@ -424,19 +380,15 @@ namespace ToxicDepths.Mining
             return true;
         }
 
-        private void EquipPickaxe(int tier, bool chooseFreeSlot = false)
+        private void EquipPickaxe(int tier)
         {
             pickaxeTier = tier;
-            var variant = CurrentPickaxe ?? standardPickaxe;
-            if (heldModel != null) variant.ApplyTo(heldModel);
+            var variant = CurrentPickaxe;
+            if (variant != null) variant.ApplyTo(heldModel);
             if (hotbar != null)
             {
-                if (chooseFreeSlot) hotbar.PlaceItemInFreeSlot(PickaxeItem, variant.icon);
-                else
-                {
-                    hotbar.SetSlot(PickaxeItem, variant.icon);
-                    hotbar.SelectItem(PickaxeItem);
-                }
+                hotbar.SetSlot(PickaxeItem, variant?.icon ?? pickaxeIcon);
+                hotbar.SelectItem(PickaxeItem);
             }
             UpdatePickaxeVisibility();
         }
@@ -444,17 +396,13 @@ namespace ToxicDepths.Mining
         private bool TryThrowNormally(Transform cameraTransform, float charge)
         {
             Vector3 velocity = ItemDropPhysics.Velocity(playerCamera, GetThrowSpeed(charge), charge);
-            // Keep the full-size physics hull clear of the player when it leaves the hands.
-            Vector3 size = heldOre.Size;
-            Vector3 offset = new Vector3(0f, -0.3f, Mathf.Max(1.24f, Mathf.Max(size.x, size.z) * 0.5f + 0.9f));
-            offset.y = Mathf.Max(offset.y, size.y * 0.5f + 0.12f - (cameraTransform.position.y - transform.position.y));
-            if (heldOre.TryThrow(cameraTransform.position, cameraTransform.TransformPoint(offset), cameraTransform.rotation, velocity))
+            if (heldOre.TryThrow(cameraTransform.position, carryGrip.position, carryGrip.rotation, velocity))
                 return true;
 
             // A steep view angle can put the held pose inside the floor or ceiling.
             Vector3 forward = Vector3.ProjectOnPlane(cameraTransform.forward, Vector3.up).normalized;
             Quaternion upright = Quaternion.LookRotation(forward);
-            Vector3 releasePosition = cameraTransform.position + upright * offset;
+            Vector3 releasePosition = cameraTransform.position + upright * carryGrip.localPosition;
             return heldOre.TryThrow(cameraTransform.position, releasePosition, upright, velocity);
         }
 
@@ -473,22 +421,14 @@ namespace ToxicDepths.Mining
 
         private void UpdateCarryPose()
         {
+            var eye = playerCamera.transform;
+            Vector3 size = heldOre.Size;
             Vector3 offset = carryOffset;
-            float charge = thrower != null ? thrower.Charge : 0f;
-            offset += new Vector3(0f, 0.045f, -0.075f) * charge;
-            // Keep the chunk outside the chest when looking down.
-            float pitch = Mathf.DeltaAngle(0f, playerCamera.transform.localEulerAngles.x);
-            Quaternion pose = transform.rotation * Quaternion.Euler(Mathf.Clamp(pitch, -8f, 19f), 0f, 0f);
-            Vector3 center = playerCamera.transform.position + pose * offset;
-            float depth = Vector3.Dot(center - transform.position, transform.forward);
-            center += transform.forward * (Mathf.Clamp(depth, 0.46f, 0.55f) - depth);
-            carryGrip.SetPositionAndRotation(center, pose);
+            offset.z = Mathf.Max(offset.z, Mathf.Max(size.x, size.z) * 0.5f + 0.9f);
+            float eyeHeight = eye.position.y - transform.position.y;
+            offset.y = Mathf.Max(offset.y, size.y * 0.5f + 0.12f - eyeHeight);
+            carryGrip.localPosition = offset;
             heldOre.SetCarryPose(carryGrip);
-            if (HeldItemsVisible)
-            {
-                Vector3 size = heldOre.HeldSize;
-                movement.Body?.Carry(carryGrip, new Vector3(size.x * 0.42f, -size.y * 0.22f, -size.z * 0.19f));
-            }
         }
 
         private void SetCarryView(bool carrying)
@@ -497,9 +437,25 @@ namespace ToxicDepths.Mining
             {
                 carryGrip = new GameObject("Ore Grip").transform;
                 carryGrip.SetParent(playerCamera.transform, false);
+                CreateCarryCamera();
+                if (carryHand != null && carryHand.TryGetComponent(out MeshRenderer source))
+                {
+                    leftHand = CreateHand(carryGrip, "Left Hand", -1f, source);
+                    rightHand = CreateHand(carryGrip, "Right Hand", 1f, source);
+                }
             }
+
+            if (carrying && leftHand != null && rightHand != null)
+            {
+                Vector3 size = heldOre.Size;
+                rightHand.localPosition = new Vector3(size.x * 0.32f + 0.02f, -size.y * 0.20f, -size.z * 0.3f);
+                leftHand.localPosition = Vector3.Scale(rightHand.localPosition, new Vector3(-1f, 1f, 1f));
+            }
+
+            if (carrying && carryLayer >= 0) heldOre.SetViewLayer(carryLayer);
             if (carryGrip != null) carryGrip.gameObject.SetActive(carrying);
             RefreshCarryModelVisibility();
+            UpdateCarryCamera();
             UpdatePickaxeVisibility();
         }
 
@@ -514,37 +470,61 @@ namespace ToxicDepths.Mining
         {
             if (!IsCarryingOre) return;
 
-            heldOre.SetHeldModelVisible(HeldItemsVisible);
+            bool visible = HeldItemsVisible;
+            heldOre.SetHeldModelVisible(visible);
+            if (leftHand != null) leftHand.gameObject.SetActive(visible);
+            if (rightHand != null) rightHand.gameObject.SetActive(visible);
         }
 
         private void RefreshOutputView()
         {
             bool visible = HeldItemsVisible && !IsCarryingOre && playerCamera != null && shop != null;
             var output = visible ? shop.SelectedOutput : null;
-            SetOutputView(movement.Body?.IsReleasing == true ? null : output);
-            if (outputGrip == null || !outputGrip.gameObject.activeSelf) return;
+            float release = (Time.time - throwStartedAt) / 0.24f;
+            if (visible && holdingDynamite && release < 1f &&
+                hotbar != null && hotbar.SelectedItem == ShredderShop.DynamiteItem)
+            {
+                // Follow through with an empty hand even when the last item was consumed.
+                outputRenderer.enabled = false;
+                float swing = Mathf.Sin(release * Mathf.PI);
+                outputGrip.localPosition = OutputPosition + new Vector3(-0.09f, 0.06f, 0.22f) * swing;
+                outputGrip.localRotation = OutputRotation * Quaternion.Euler(43f * swing, 0f, 0f);
+                return;
+            }
+            SetOutputView(output);
+            if (!holdingDynamite) return;
+            outputRenderer.enabled = true;
             float charge = thrower != null ? thrower.Charge : 0f;
-            movement.HoldTool(outputGrip, OutputPosition + new Vector3(0.055f, 0.05f, -0.09f) * charge,
-                OutputRotation * Quaternion.Euler(-32f * charge, 0f, 12f * charge), outputContact);
+            outputGrip.localPosition = OutputPosition + new Vector3(0.11f, 0.07f, -0.15f) * charge;
+            outputGrip.localRotation = OutputRotation * Quaternion.Euler(-32f * charge, 0f, 12f * charge);
         }
+
+        internal void PlayDynamiteThrow() => throwStartedAt = Time.time;
 
         private void SetOutputView(Rigidbody output)
         {
             if (displayedOutput == output) return;
 
+            displayedOutput = output;
+            holdingDynamite = false;
             if (output != null)
             {
                 if (outputGrip == null) CreateOutputGrip();
+                outputGrip.SetLocalPositionAndRotation(OutputPosition, OutputRotation);
+                outputRenderer.enabled = true;
                 if (output.TryGetComponent(out Dynamite dynamite))
                 {
+                    holdingDynamite = true;
                     dynamite.ApplyModel(outputMesh, outputRenderer);
-                    outputContact = new Vector3(0f, -0.045f, 0f);
+                    if (outputHand != null)
+                        outputHand.SetLocalPositionAndRotation(new Vector3(0.04f, -0.086f, -0.032f),
+                            Quaternion.Euler(26f, -25f, 32f));
                 }
                 else if (!TrySetMaterialModel(output)) output = null;
             }
 
             if (outputGrip != null) outputGrip.gameObject.SetActive(output != null);
-            displayedOutput = output;
+            UpdateCarryCamera();
         }
 
         private bool TrySetMaterialModel(Rigidbody output)
@@ -568,27 +548,58 @@ namespace ToxicDepths.Mining
             outputMesh.transform.SetLocalPositionAndRotation(position, rotation);
             outputMesh.transform.localScale = scale;
 
-            outputContact = emerald ? new Vector3(0.055f, -0.08f, -0.035f) : new Vector3(0.03f, -0.078f, 0.01f);
+            if (outputHand != null)
+            {
+                outputHand.SetLocalPositionAndRotation(
+                    emerald ? new Vector3(0.079f, -0.112f, -0.052f) : new Vector3(0.035f, -0.105f, 0.02f),
+                    emerald ? Quaternion.Euler(24f, -34f, 43f) : Quaternion.Euler(36f, -22f, 32f));
+            }
             return true;
         }
 
         private void CreateOutputGrip()
         {
+            CreateCarryCamera();
             outputGrip = new GameObject("Held Material").transform;
             outputGrip.SetParent(playerCamera.transform, false);
+            outputGrip.SetLocalPositionAndRotation(OutputPosition, OutputRotation);
+
+            if (carryHand != null && carryHand.TryGetComponent(out MeshRenderer source))
+                outputHand = CreateHand(outputGrip, "Right Hand", 1f, source);
 
             var model = new GameObject("Material Model", typeof(MeshFilter), typeof(MeshRenderer));
-            model.layer = Physics.IgnoreRaycastLayer;
+            model.layer = carryLayer >= 0 ? carryLayer : Physics.IgnoreRaycastLayer;
             model.transform.SetParent(outputGrip, false);
             outputMesh = model.GetComponent<MeshFilter>();
             outputRenderer = model.GetComponent<MeshRenderer>();
+            outputRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        private void UpdateCarryCamera()
+        {
+            if (carryCamera == null || playerCamera == null) return;
+
+            bool visible = IsCarryingOre || (outputGrip != null && outputGrip.gameObject.activeSelf);
+            if (carryCamera.enabled == visible) return;
+
+            int mask = carryCamera.cullingMask;
+            if (visible)
+            {
+                restoreCarryLayer = (playerCamera.cullingMask & mask) != 0;
+                playerCamera.cullingMask &= ~mask;
+            }
+            else if (restoreCarryLayer)
+            {
+                playerCamera.cullingMask |= mask;
+            }
+
+            carryCamera.enabled = visible;
         }
 
         private void UpdatePickaxeVisibility()
         {
-            if (heldPickaxe == null) return;
-            bool show = HeldItemsVisible && ShouldShowPickaxe && movement.Body?.IsReleasing != true;
-            if (heldPickaxe.gameObject.activeSelf != show) heldPickaxe.gameObject.SetActive(show);
+            if (heldPickaxe != null)
+                heldPickaxe.gameObject.SetActive(HeldItemsVisible && ShouldShowPickaxe);
         }
 
         private void OnHotbarSelectionChanged(int _)
@@ -600,6 +611,43 @@ namespace ToxicDepths.Mining
             }
 
             UpdatePickaxeVisibility();
+        }
+
+        private void CreateCarryCamera()
+        {
+            if (carryCamera != null) return;
+            int layer = LayerMask.NameToLayer("Held Ore");
+            if (layer < 0) return;
+            var stack = playerCamera.GetUniversalAdditionalCameraData().cameraStack;
+            if (stack == null) return;
+
+            var view = new GameObject("Held Item Camera", typeof(Camera));
+            view.transform.SetParent(playerCamera.transform, false);
+            carryCamera = view.GetComponent<Camera>();
+            carryCamera.CopyFrom(playerCamera);
+            carryCamera.enabled = false;
+            carryCamera.cullingMask = 1 << layer;
+            carryCamera.useOcclusionCulling = false;
+
+            // Clear world depth so the floor and ceiling cannot cut through the held model.
+            carryCamera.GetUniversalAdditionalCameraData().renderType = CameraRenderType.Overlay;
+            stack.Add(carryCamera);
+            carryLayer = layer;
+        }
+
+        private Transform CreateHand(Transform grip, string handName, float side, MeshRenderer source)
+        {
+            var hand = new GameObject(handName, typeof(MeshFilter), typeof(MeshRenderer));
+            hand.layer = carryLayer >= 0 ? carryLayer : carryHand.gameObject.layer;
+            hand.transform.SetParent(grip, false);
+            hand.transform.localRotation = Quaternion.Euler(36f, -side * 22f, side * 32f);
+            Vector3 scale = carryHand.transform.localScale;
+            hand.transform.localScale = new Vector3(scale.x * side, scale.y, scale.z);
+            hand.GetComponent<MeshFilter>().sharedMesh = carryHand.sharedMesh;
+            var renderer = hand.GetComponent<MeshRenderer>();
+            renderer.sharedMaterials = source.sharedMaterials;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return hand.transform;
         }
 
         private void AnimateTool(float progress)
@@ -627,17 +675,19 @@ namespace ToxicDepths.Mining
                 offset = Vector3.Lerp(strikeOffset, Vector3.zero, t);
                 rotation = Vector3.Lerp(strikeEuler, Vector3.zero, t);
             }
-            float charge = thrower != null ? thrower.Charge : 0f;
-            offset += new Vector3(0.035f, 0.07f, -0.09f) * charge;
-            rotation.x -= 23f * charge;
-            movement.HoldTool(heldPickaxe, restPosition + offset, Quaternion.Euler(rotation) * restRotation,
-                new Vector3(0.01f, 0f, 0f));
+            heldPickaxe.localPosition = restPosition + offset;
+            heldPickaxe.localRotation = Quaternion.Euler(rotation) * restRotation;
         }
 
         private void CancelSwing()
         {
             if (!IsSwinging) return;
             IsSwinging = false;
+            if (poseCaptured && heldPickaxe != null)
+            {
+                heldPickaxe.localPosition = restPosition;
+                heldPickaxe.localRotation = restRotation;
+            }
             if (crosshair != null) crosshair.ResetCrosshair();
         }
 
@@ -653,6 +703,13 @@ namespace ToxicDepths.Mining
 
         private void OnDestroy()
         {
+            if (carryCamera != null)
+            {
+                if (playerCamera != null && playerCamera.TryGetComponent(out UniversalAdditionalCameraData data))
+                    data.cameraStack?.Remove(carryCamera);
+                Destroy(carryCamera.gameObject);
+            }
+
             if (carryGrip != null) Destroy(carryGrip.gameObject);
             if (outputGrip != null) Destroy(outputGrip.gameObject);
         }

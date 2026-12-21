@@ -39,7 +39,7 @@ namespace ToxicDepths
         }
 
         private bool CanThrow => mining.IsCarryingOre || placement.HasSelectedShredder ||
-            shop.SelectedOutput != null || mining.ShouldShowPickaxe;
+            shop.SelectedOutput != null;
 
         private void Update()
         {
@@ -78,7 +78,6 @@ namespace ToxicDepths
                 else if (mining.IsCarryingOre) mining.TryThrowHeldOre(Charge);
                 else if (placement.HasSelectedShredder) placement.TryThrowSelected(mining.GetThrowSpeed(Charge), Charge);
                 else if (shop.SelectedOutput != null) shop.TryThrowSelected(mining.GetThrowSpeed(Charge), Charge);
-                else mining.TryDropPickaxe(Charge);
             }
             CancelCharge();
         }

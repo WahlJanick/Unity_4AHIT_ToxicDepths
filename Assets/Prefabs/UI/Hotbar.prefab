@@ -116,7 +116,7 @@ MonoBehaviour:
     count: 1
   - icon: {fileID: 0}
     count: 0
-  selectedIndex: 1
+  selectedIndex: 0
   slotViews:
   - {fileID: 3004}
   - {fileID: 3104}
@@ -170,11 +170,11 @@ RectTransform:
   - {fileID: 3801}
   m_Father: {fileID: 224000}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 168, y: 36}
+  m_AnchorMin: {x: 0.5, y: 0}
+  m_AnchorMax: {x: 0.5, y: 0}
+  m_AnchoredPosition: {x: 0, y: 36}
   m_SizeDelta: {x: 640, y: 64}
-  m_Pivot: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0}
 --- !u!114 &2002
 MonoBehaviour:
   m_ObjectHideFlags: 0

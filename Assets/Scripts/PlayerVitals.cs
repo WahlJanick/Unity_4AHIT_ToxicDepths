@@ -198,10 +198,9 @@ namespace ToxicDepths
 
         private void RefreshBars()
         {
-            // Use the original capacity so the energy penalty stays visible in the stamina bar.
-            float staminaFraction = State.Stamina / State.BaseMaxStamina;
-            if (staminaBar != null && !Mathf.Approximately(staminaBar.NormalizedValue, staminaFraction))
-                staminaBar.SetStamina(State.Stamina, State.BaseMaxStamina);
+            // Energy can change the refill limit even when current stamina stays constant.
+            if (staminaBar != null)
+                staminaBar.SetStamina(State.Stamina, State.BaseMaxStamina, State.MaxStamina, State.IsExhausted);
             float energyFraction = State.Energy / State.MaxEnergy;
             if (energyBar != null && !Mathf.Approximately(energyBar.NormalizedValue, energyFraction))
                 energyBar.SetEnergy(State.Energy, State.MaxEnergy);

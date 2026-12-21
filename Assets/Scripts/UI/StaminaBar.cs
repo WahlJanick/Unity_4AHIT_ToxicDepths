@@ -1,6 +1,4 @@
-using MagicPigGames;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace ToxicDepths.UI
 {
@@ -12,27 +10,20 @@ namespace ToxicDepths.UI
         [Tooltip("0 is empty and 1 is full base stamina. PlayerVitals updates this value.")]
         [SerializeField, Range(0f, 1f)] private float normalizedValue = 1f;
 
-        [Header("Color")]
-        [Tooltip("Sets the fill color. The bubbles use a lighter shade of the same color.")]
-        [SerializeField] private Color fillColor = new Color(0.3f, 0.78f, 1f, 1f);
-
-        [Header("References")]
-        [SerializeField] private VerticalProgressBar progressBar;
-        [SerializeField] private Graphic fillImage;
-        [SerializeField] private Graphic detailImage;
+        [SerializeField] private VitalBarScale gauge;
+        private float capacity = 1f;
+        private bool exhausted;
 
         public float NormalizedValue => normalizedValue;
 
-        private void OnEnable()
-        {
-            ApplyColor();
-            ApplyValue();
-        }
+        private void OnEnable() => Refresh();
 
         public void SetNormalizedValue(float value)
         {
+            capacity = 1f;
+            exhausted = false;
             normalizedValue = Mathf.Clamp01(value);
-            if (isActiveAndEnabled) ApplyValue();
+            Refresh();
         }
 
         public void SetStamina(float current, float maximum)
@@ -40,26 +31,23 @@ namespace ToxicDepths.UI
             SetNormalizedValue(maximum > 0f ? current / maximum : 0f);
         }
 
-        private void ApplyValue()
+        internal void SetStamina(float current, float baseMax, float available, bool recovering)
         {
-            if (progressBar != null) progressBar.SetProgress(normalizedValue);
+            normalizedValue = Mathf.Clamp01(current / baseMax);
+            capacity = Mathf.Clamp01(available / baseMax);
+            exhausted = recovering;
+            Refresh();
         }
 
-        private void ApplyColor()
+        private void Refresh()
         {
-            if (fillImage != null) fillImage.color = fillColor;
-            if (detailImage == null) return;
-
-            Color highlights = Color.Lerp(fillColor, Color.white, 0.3f);
-            highlights.a = fillColor.a;
-            detailImage.color = highlights;
+            if (gauge != null && isActiveAndEnabled) gauge.SetLevel(normalizedValue, capacity, exhausted);
         }
 
         private void OnValidate()
         {
             normalizedValue = Mathf.Clamp01(normalizedValue);
-            ApplyColor();
-            if (Application.isPlaying && isActiveAndEnabled) ApplyValue();
+            if (Application.isPlaying) Refresh();
         }
     }
 }

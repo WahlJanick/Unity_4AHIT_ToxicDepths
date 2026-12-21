@@ -196,9 +196,9 @@ namespace ToxicDepths
                 var item = Instantiate(output, pose.position, pose.rotation);
                 if (item.TryGetComponent(out ShredderOutputPickup product)) product.ThrownBy = this;
                 ItemDropPhysics.Launch(item, camera, speed, charge);
-                movement.Body?.Release(false);
                 if (output == dynamitePrefab)
                 {
+                    mining.PlayDynamiteThrow();
                     dynamiteCount--;
                     RefreshOutputSlots();
                     return true;
@@ -303,7 +303,6 @@ namespace ToxicDepths
                 Offer.Motor when placement.HasUpgradedMotor => "Bereits gekauft.",
                 Offer.Motor when !placement.HasShredderInInventory => "Bring einen Schredder im Inventar mit.",
                 Offer.Pickaxe when mining.NextPickaxe == null => "Höchste Stufe erreicht.",
-                Offer.Pickaxe when !mining.HasPickaxe => "Bring deine Spitzhacke zum Aufrüsten mit.",
                 Offer.Pickaxe when !mining.CanUpgradePickaxe => "Nicht verfügbar.",
                 Offer.Scanner when scanner != null && scanner.HasEnhancedScanner => "Bereits gekauft.",
                 Offer.Scanner when scanner == null || !scanner.CanUpgradeScanner => "Nicht verfügbar.",

@@ -27,7 +27,7 @@ namespace ToxicDepths.UI
         [SerializeField] private UnityEvent<int> onSelectionChanged = new UnityEvent<int>();
 
         // Keep item indices stable when their visible hotbar positions change.
-        private readonly int[] itemBySlot = { 0, 1, 2, 3, 4, 5, 6, 7, 8 };
+        private static readonly int[] itemBySlot = { Mining.PlayerMining.PickaxeItem, 0, 1, 2, 3, 4, 6, 7, 8 };
 
         public int SelectedIndex => selectedIndex;
         internal int SelectedItem => itemBySlot[selectedIndex];
@@ -91,23 +91,6 @@ namespace ToxicDepths.UI
         }
 
         internal void SelectItem(int index) => SelectSlot(Array.IndexOf(itemBySlot, index));
-
-        internal void PlaceItemInFreeSlot(int index, Sprite icon)
-        {
-            EnsureSlots();
-            int currentSlot = Array.IndexOf(itemBySlot, index);
-            // Keep the consumable slot available even after the last stick was used.
-            bool IsFree(int item) => item != ShredderShop.DynamiteItem && slots[item].count == 0;
-            int freeSlot = IsFree(SelectedItem) ? selectedIndex : Array.FindIndex(itemBySlot, IsFree);
-            if (freeSlot >= 0)
-            {
-                itemBySlot[currentSlot] = itemBySlot[freeSlot];
-                itemBySlot[freeSlot] = index;
-            }
-
-            SetSlot(index, icon);
-            SelectItem(index);
-        }
 
         public void SetCarriedItem(Sprite icon, bool carrying)
         {
